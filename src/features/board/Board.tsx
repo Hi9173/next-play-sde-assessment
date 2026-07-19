@@ -12,11 +12,20 @@ import type { Task } from './types'
 interface BoardProps {
   tasks: Task[]
   today?: Date
+  connection?: 'preview' | 'cloud'
+  guestId?: string
 }
 
-export function Board({ tasks, today = new Date() }: BoardProps) {
+export function Board({
+  tasks,
+  today = new Date(),
+  connection = 'preview',
+  guestId,
+}: BoardProps) {
   const groupedTasks = groupTasksByStatus(tasks)
   const stats = deriveBoardStats(tasks, today)
+  const isCloudConnected = connection === 'cloud'
+  const guestReference = guestId?.slice(0, 8).toUpperCase()
 
   return (
     <div className="app-shell">
@@ -30,10 +39,19 @@ export function Board({ tasks, today = new Date() }: BoardProps) {
           <span className="brand-product">STAGEBOARD</span>
         </a>
 
-        <div className="system-status" aria-label="Preview environment status">
+        <div
+          className="system-status"
+          aria-label={
+            isCloudConnected
+              ? `Guest session ${guestReference ?? ''} connected to cloud sync`
+              : 'Preview environment status'
+          }
+        >
           <Pulse size={16} weight="bold" aria-hidden="true" />
-          <span>LOCAL PREVIEW</span>
-          <span className="system-status__mode">FIXTURE DATA</span>
+          <span>{isCloudConnected ? 'GUEST SESSION' : 'LOCAL PREVIEW'}</span>
+          <span className="system-status__mode">
+            {isCloudConnected ? 'CLOUD SYNC' : 'FIXTURE DATA'}
+          </span>
         </div>
       </header>
 
@@ -55,7 +73,11 @@ export function Board({ tasks, today = new Date() }: BoardProps) {
         </div>
 
         <footer className="workspace-footer">
-          <span>BUILD VIEW / RC-04</span>
+          <span>
+            {isCloudConnected
+              ? `SECURE GUEST / ${guestReference ?? 'ACTIVE'}`
+              : 'BUILD VIEW / RC-04'}
+          </span>
           <span>Drag controls activate in checkpoint 3</span>
         </footer>
       </main>

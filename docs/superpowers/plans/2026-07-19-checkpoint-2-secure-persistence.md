@@ -238,7 +238,7 @@ Commit: `feat: add RLS-protected task repository`
 - Produces: `loadTaskBoard(): Promise<{ tasks: Task[]; userId: string }>`.
 - Produces: React startup states `loading | ready | error` with retry.
 
-- [ ] **Step 1: Write failing orchestration tests**
+- [x] **Step 1: Write failing orchestration tests**
 
 ```ts
 it('authenticates before loading tasks', async () => {
@@ -249,23 +249,23 @@ it('authenticates before loading tasks', async () => {
 })
 ```
 
-- [ ] **Step 2: Run orchestration tests and verify RED**
+- [x] **Step 2: Run orchestration tests and verify RED**
 
 Run: `pnpm test src/app/loadTaskBoard.test.ts`
 
 Expected: FAIL because `loadTaskBoard` does not exist.
 
-- [ ] **Step 3: Implement a shared in-flight loader**
+- [x] **Step 3: Implement a shared in-flight loader**
 
 The loader must authenticate first, list tasks second, and reuse one in-flight promise so React Strict Mode cannot create duplicate anonymous identities during development.
 
-- [ ] **Step 4: Run orchestration tests and verify GREEN**
+- [x] **Step 4: Run orchestration tests and verify GREEN**
 
 Run: `pnpm test src/app/loadTaskBoard.test.ts`
 
 Expected: PASS, including one-call coverage for concurrent invocations.
 
-- [ ] **Step 5: Write failing app-state tests**
+- [x] **Step 5: Write failing app-state tests**
 
 ```ts
 it('loads the authenticated guest board', async () => {
@@ -281,23 +281,23 @@ it('shows a recoverable startup error', async () => {
 })
 ```
 
-- [ ] **Step 6: Run app tests and verify RED**
+- [x] **Step 6: Run app tests and verify RED**
 
 Run: `pnpm test src/app/App.test.tsx`
 
 Expected: FAIL because `App` does not accept a loader or render live startup states.
 
-- [ ] **Step 7: Implement live startup, status copy, and retry**
+- [x] **Step 7: Implement live startup, status copy, and retry**
 
 Default startup renders `LoadingBoard`, then the Supabase-backed board. The utility bar changes from `LOCAL PREVIEW / FIXTURE DATA` to `GUEST SESSION / CLOUD SYNC`; failures render a branded inline recovery panel with the original error message and a Retry button. Preview query states remain deterministic and never call Supabase.
 
-- [ ] **Step 8: Run the app suite and verify GREEN**
+- [x] **Step 8: Run the app suite and verify GREEN**
 
 Run: `pnpm test src/app/App.test.tsx src/app/loadTaskBoard.test.ts`
 
 Expected: PASS with no React act warnings.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 Commit: `feat: load guest boards from Supabase`
 
