@@ -12,6 +12,7 @@ export interface Task {
   priority: TaskPriority
   dueDate: string | null
   discipline: TaskDiscipline
+  position: number
 }
 
 export interface BoardColumnDefinition {

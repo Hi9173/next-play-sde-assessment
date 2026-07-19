@@ -12,6 +12,7 @@ const tasks: Task[] = [
     priority: 'high',
     dueDate: '2026-07-18',
     discipline: 'QA',
+    position: 0,
   },
   {
     id: '2',
@@ -21,6 +22,7 @@ const tasks: Task[] = [
     priority: 'normal',
     dueDate: '2026-07-20',
     discipline: 'Design',
+    position: 0,
   },
   {
     id: '3',
@@ -30,6 +32,7 @@ const tasks: Task[] = [
     priority: 'low',
     dueDate: '2026-07-10',
     discipline: 'Audio',
+    position: 0,
   },
 ]
 

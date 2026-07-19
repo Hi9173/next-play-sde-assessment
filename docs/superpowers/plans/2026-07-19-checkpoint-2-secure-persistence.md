@@ -152,11 +152,11 @@ Commit: `feat: bootstrap anonymous Supabase sessions`
 - Produces: `createTaskRepository(client): { list(): Promise<Task[]> }`
 - Produces: ordered `Task` objects with camel-case UI fields mapped from snake-case database rows.
 
-- [ ] **Step 1: Write the SQL migration**
+- [x] **Step 1: Write the SQL migration**
 
 Create `public.tasks` with UUID identity, title, description, constrained status and priority, nullable due date, constrained game-production discipline, position, owner, and timestamps. Enable RLS and add four policies scoped `to authenticated` using `(select auth.uid()) = user_id`; update must include both `using` and `with check`. Add indexes on `user_id` and `(user_id, status, position)` plus an `updated_at` trigger.
 
-- [ ] **Step 2: Verify the SQL security contract**
+- [x] **Step 2: Verify the SQL security contract**
 
 Run:
 
@@ -166,7 +166,7 @@ rg -n "enable row level security|for select|for insert|for update|for delete|aut
 
 Expected: RLS, all four operations, owner checks, and update/insert `with check` clauses are present.
 
-- [ ] **Step 3: Write failing repository mapping tests**
+- [x] **Step 3: Write failing repository mapping tests**
 
 ```ts
 it('loads rows in board order and maps database names', async () => {
@@ -184,13 +184,13 @@ it('surfaces a useful task-loading error', async () => {
 })
 ```
 
-- [ ] **Step 4: Run the repository tests and verify RED**
+- [x] **Step 4: Run the repository tests and verify RED**
 
 Run: `pnpm test src/features/tasks/taskRepository.test.ts`
 
 Expected: FAIL because the repository does not exist.
 
-- [ ] **Step 5: Add database types and minimal repository implementation**
+- [x] **Step 5: Add database types and minimal repository implementation**
 
 ```ts
 export function createTaskRepository(client: TaskQueryClient): TaskRepository {
@@ -210,13 +210,13 @@ export function createTaskRepository(client: TaskQueryClient): TaskRepository {
 }
 ```
 
-- [ ] **Step 6: Run repository and existing board tests and verify GREEN**
+- [x] **Step 6: Run repository and existing board tests and verify GREEN**
 
 Run: `pnpm test src/features/tasks/taskRepository.test.ts src/features/board`
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 Commit: `feat: add RLS-protected task repository`
 

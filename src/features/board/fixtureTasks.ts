@@ -20,6 +20,7 @@ export const fixtureTasks: Task[] = [
     priority: 'high',
     dueDate: dateFromToday(1),
     discipline: 'Design',
+    position: 0,
   },
   {
     id: 'NP-152',
@@ -29,6 +30,7 @@ export const fixtureTasks: Task[] = [
     priority: 'normal',
     dueDate: dateFromToday(5),
     discipline: 'Engineering',
+    position: 1,
   },
   {
     id: 'NP-161',
@@ -38,6 +40,7 @@ export const fixtureTasks: Task[] = [
     priority: 'normal',
     dueDate: dateFromToday(2),
     discipline: 'Audio',
+    position: 0,
   },
   {
     id: 'NP-166',
@@ -47,6 +50,7 @@ export const fixtureTasks: Task[] = [
     priority: 'high',
     dueDate: dateFromToday(-1),
     discipline: 'Design',
+    position: 1,
   },
   {
     id: 'NP-171',
@@ -56,6 +60,7 @@ export const fixtureTasks: Task[] = [
     priority: 'low',
     dueDate: null,
     discipline: 'Engineering',
+    position: 2,
   },
   {
     id: 'NP-177',
@@ -65,6 +70,7 @@ export const fixtureTasks: Task[] = [
     priority: 'normal',
     dueDate: dateFromToday(4),
     discipline: 'Art',
+    position: 0,
   },
   {
     id: 'NP-139',
@@ -74,6 +80,7 @@ export const fixtureTasks: Task[] = [
     priority: 'high',
     dueDate: dateFromToday(-2),
     discipline: 'QA',
+    position: 0,
   },
   {
     id: 'NP-143',
@@ -83,5 +90,6 @@ export const fixtureTasks: Task[] = [
     priority: 'normal',
     dueDate: dateFromToday(-3),
     discipline: 'Engineering',
+    position: 1,
   },
 ]
