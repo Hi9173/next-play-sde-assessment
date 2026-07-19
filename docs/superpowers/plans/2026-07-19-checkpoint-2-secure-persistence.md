@@ -36,13 +36,13 @@
 - Produces: `getSupabaseClient(): SupabaseClient<Database>`
 - Produces: `ensureAnonymousSession(client): Promise<{ userId: string }>`
 
-- [ ] **Step 1: Install the browser client**
+- [x] **Step 1: Install the browser client**
 
 Run: `pnpm add @supabase/supabase-js@^2`
 
 Expected: `package.json` and `pnpm-lock.yaml` record the v2 client.
 
-- [ ] **Step 2: Write failing configuration tests**
+- [x] **Step 2: Write failing configuration tests**
 
 ```ts
 it('returns a validated public configuration', () => {
@@ -60,13 +60,13 @@ it('rejects missing browser configuration', () => {
 })
 ```
 
-- [ ] **Step 3: Run the configuration tests and verify RED**
+- [x] **Step 3: Run the configuration tests and verify RED**
 
 Run: `pnpm test src/lib/supabase/client.test.ts`
 
 Expected: FAIL because `readSupabaseConfig` does not exist.
 
-- [ ] **Step 4: Implement lazy browser-client creation**
+- [x] **Step 4: Implement lazy browser-client creation**
 
 ```ts
 export function readSupabaseConfig(env: SupabaseEnvironment): SupabaseConfig | null {
@@ -83,13 +83,13 @@ export function getSupabaseClient(): SupabaseClient<Database> {
 }
 ```
 
-- [ ] **Step 5: Run the configuration tests and verify GREEN**
+- [x] **Step 5: Run the configuration tests and verify GREEN**
 
 Run: `pnpm test src/lib/supabase/client.test.ts`
 
 Expected: PASS.
 
-- [ ] **Step 6: Write failing session-bootstrap tests**
+- [x] **Step 6: Write failing session-bootstrap tests**
 
 ```ts
 it('reuses an existing session without creating another guest', async () => {
@@ -105,13 +105,13 @@ it('creates a guest when no session exists', async () => {
 })
 ```
 
-- [ ] **Step 7: Run the session tests and verify RED**
+- [x] **Step 7: Run the session tests and verify RED**
 
 Run: `pnpm test src/features/auth/ensureAnonymousSession.test.ts`
 
 Expected: FAIL because `ensureAnonymousSession` does not exist.
 
-- [ ] **Step 8: Implement the session bootstrap**
+- [x] **Step 8: Implement the session bootstrap**
 
 ```ts
 export async function ensureAnonymousSession(client: AnonymousAuthClient) {
@@ -127,7 +127,7 @@ export async function ensureAnonymousSession(client: AnonymousAuthClient) {
 }
 ```
 
-- [ ] **Step 9: Run both focused suites and commit**
+- [x] **Step 9: Run both focused suites and commit**
 
 Run: `pnpm test src/lib/supabase/client.test.ts src/features/auth/ensureAnonymousSession.test.ts`
 

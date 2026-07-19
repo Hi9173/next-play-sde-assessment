@@ -18,6 +18,7 @@
     "@fontsource-variable/jetbrains-mono": "latest",
     "@fontsource-variable/space-grotesk": "latest",
     "@phosphor-icons/react": "latest",
+    "@supabase/supabase-js": "^2.110.7",
     "react": "latest",
     "react-dom": "latest"
   },
