@@ -1,0 +1,95 @@
+import {
+  CalendarDots,
+  CheckCircle,
+  DotsSixVertical,
+  Flag,
+  Warning,
+} from '@phosphor-icons/react'
+
+import { getDueState } from '../board/boardModel'
+import type { DueState, Task } from '../board/types'
+
+interface TaskCardProps {
+  task: Task
+  today: Date
+}
+
+const dueStateLabels: Record<DueState, string> = {
+  none: 'No due date',
+  overdue: 'Overdue',
+  soon: 'Due soon',
+  scheduled: 'Scheduled',
+  complete: 'Completed',
+}
+
+function DueStateIcon({ state }: { state: DueState }) {
+  if (state === 'complete') {
+    return <CheckCircle size={15} weight="fill" aria-hidden="true" />
+  }
+
+  if (state === 'overdue') {
+    return <Warning size={15} weight="fill" aria-hidden="true" />
+  }
+
+  return <CalendarDots size={15} weight="duotone" aria-hidden="true" />
+}
+
+function formatDueDate(dueDate: string | null): string | null {
+  if (!dueDate) {
+    return null
+  }
+
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(`${dueDate}T00:00:00`))
+}
+
+export function TaskCard({ task, today }: TaskCardProps) {
+  const dueState = getDueState(task, today)
+  const formattedDueDate = formatDueDate(task.dueDate)
+  const disciplineClass = task.discipline.toLowerCase()
+
+  return (
+    <article className={`task-card task-card--${disciplineClass}`}>
+      <div className="task-card__topline">
+        <span className="task-id">{task.id}</span>
+        <span className="discipline-tag">
+          <span className="discipline-tag__signal" aria-hidden="true" />
+          {task.discipline}
+        </span>
+        <button
+          className="drag-handle"
+          type="button"
+          disabled
+          aria-label={`Move ${task.title}`}
+          title="Drag controls activate in checkpoint 3"
+        >
+          <DotsSixVertical size={18} weight="bold" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="task-card__content">
+        <h3>{task.title}</h3>
+        <p>{task.description}</p>
+      </div>
+
+      <footer className="task-card__footer">
+        <span className={`priority priority--${task.priority}`}>
+          <Flag size={14} weight="fill" aria-hidden="true" />
+          {task.priority}
+        </span>
+
+        {dueState !== 'none' && (
+          <span className={`due-state due-state--${dueState}`}>
+            <DueStateIcon state={dueState} />
+            {dueStateLabels[dueState]}
+            {formattedDueDate && dueState !== 'complete'
+              ? ` / ${formattedDueDate}`
+              : ''}
+          </span>
+        )}
+      </footer>
+    </article>
+  )
+}

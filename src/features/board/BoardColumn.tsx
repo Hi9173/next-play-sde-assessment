@@ -1,0 +1,71 @@
+import { CaretRight, Plus } from '@phosphor-icons/react'
+import type { CSSProperties } from 'react'
+
+import { TaskCard } from '../tasks/TaskCard'
+import type { BoardColumnDefinition, Task } from './types'
+
+interface BoardColumnProps {
+  column: BoardColumnDefinition
+  tasks: Task[]
+  today: Date
+  sequence: number
+}
+
+export function BoardColumn({
+  column,
+  tasks,
+  today,
+  sequence,
+}: BoardColumnProps) {
+  const headingId = `column-${column.id}`
+
+  return (
+    <section
+      className={`board-column board-column--${column.id}`}
+      aria-labelledby={headingId}
+      style={{ '--sequence': sequence } as CSSProperties}
+    >
+      <header className="column-header">
+        <div className="column-header__title-row">
+          <span className="column-signal" aria-hidden="true" />
+          <div>
+            <span className="column-code">{column.code}</span>
+            <h2 id={headingId}>{column.title}</h2>
+          </div>
+          <span className="column-count" aria-label={`${tasks.length} tasks`}>
+            {String(tasks.length).padStart(2, '0')}
+          </span>
+        </div>
+        <p>{column.description}</p>
+      </header>
+
+      <div className="column-tasks">
+        {tasks.length > 0 ? (
+          tasks.map((task) => (
+            <TaskCard key={task.id} task={task} today={today} />
+          ))
+        ) : (
+          <div className="empty-lane">
+            <span className="empty-lane__icon" aria-hidden="true">
+              <CaretRight size={19} weight="bold" />
+            </span>
+            <div>
+              <strong>Clear lane</strong>
+              <span>No tasks in this stage</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <button
+        className="column-add"
+        type="button"
+        disabled
+        title="Task creation activates in checkpoint 3"
+      >
+        <Plus size={16} weight="bold" aria-hidden="true" />
+        Add task
+      </button>
+    </section>
+  )
+}
