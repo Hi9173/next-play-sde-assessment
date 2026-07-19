@@ -23,7 +23,9 @@ function createQueryClient(result: {
   error: { message: string } | null
 }) {
   const order = vi.fn()
-  const orderChain = { order }
+  const eq = vi.fn()
+  const orderChain = { eq, order }
+  eq.mockReturnValue(orderChain)
   order
     .mockReturnValueOnce(orderChain)
     .mockReturnValueOnce(orderChain)
@@ -36,6 +38,7 @@ function createQueryClient(result: {
     client: { from } as unknown as SupabaseClient<Database>,
     from,
     select,
+    eq,
     order,
   }
 }
@@ -44,7 +47,9 @@ describe('createTaskRepository', () => {
   it('loads rows in board order and maps database names', async () => {
     const query = createQueryClient({ data: [taskRow], error: null })
 
-    await expect(createTaskRepository(query.client).list()).resolves.toEqual([
+    await expect(
+      createTaskRepository(query.client).list('guest-1'),
+    ).resolves.toEqual([
       {
         id: taskRow.id,
         title: taskRow.title,
@@ -58,6 +63,7 @@ describe('createTaskRepository', () => {
     ])
     expect(query.from).toHaveBeenCalledWith('tasks')
     expect(query.select).toHaveBeenCalledWith('*')
+    expect(query.eq).toHaveBeenCalledWith('user_id', 'guest-1')
     expect(query.order).toHaveBeenNthCalledWith(1, 'status', {
       ascending: true,
     })
@@ -75,7 +81,9 @@ describe('createTaskRepository', () => {
       error: { message: 'network unavailable' },
     })
 
-    await expect(createTaskRepository(query.client).list()).rejects.toThrow(
+    await expect(
+      createTaskRepository(query.client).list('guest-1'),
+    ).rejects.toThrow(
       /unable to load the production board/i,
     )
   })

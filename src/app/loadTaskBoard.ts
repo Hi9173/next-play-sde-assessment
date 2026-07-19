@@ -10,14 +10,14 @@ export interface TaskBoardLoadResult {
 
 export interface TaskBoardLoadDependencies {
   ensureSession(): Promise<{ userId: string }>
-  listTasks(): Promise<Task[]>
+  listTasks(userId: string): Promise<Task[]>
 }
 
 export async function loadTaskBoard(
   dependencies: TaskBoardLoadDependencies,
 ): Promise<TaskBoardLoadResult> {
   const { userId } = await dependencies.ensureSession()
-  const tasks = await dependencies.listTasks()
+  const tasks = await dependencies.listTasks(userId)
 
   return { userId, tasks }
 }
@@ -42,7 +42,7 @@ async function loadFromSupabase(): Promise<TaskBoardLoadResult> {
 
   return loadTaskBoard({
     ensureSession: () => ensureAnonymousSession(client),
-    listTasks: () => createTaskRepository(client).list(),
+    listTasks: (userId) => createTaskRepository(client).list(userId),
   })
 }
 

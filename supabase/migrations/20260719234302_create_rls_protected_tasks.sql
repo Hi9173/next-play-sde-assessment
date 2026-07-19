@@ -48,6 +48,10 @@ create trigger set_tasks_updated_at
 before update on public.tasks
 for each row execute function public.set_tasks_updated_at();
 
+revoke all on table public.tasks from anon;
+grant select, insert, update, delete on table public.tasks to authenticated;
+revoke execute on function public.set_tasks_updated_at() from public, anon, authenticated;
+
 alter table public.tasks enable row level security;
 
 create policy "Users can read their own tasks"

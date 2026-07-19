@@ -13,8 +13,9 @@ describe('loadTaskBoard', () => {
         events.push('session')
         return { userId: 'guest-1' }
       },
-      listTasks: async () => {
+      listTasks: async (userId) => {
         events.push('tasks')
+        expect(userId).toBe('guest-1')
         return tasks
       },
     })

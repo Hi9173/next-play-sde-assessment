@@ -4,7 +4,7 @@ import type { Database, TaskRow } from '../../lib/supabase/database.types'
 import type { Task } from '../board/types'
 
 export interface TaskRepository {
-  list(): Promise<Task[]>
+  list(userId: string): Promise<Task[]>
 }
 
 export class TaskRepositoryError extends Error {
@@ -33,10 +33,11 @@ export function createTaskRepository(
   client: SupabaseClient<Database>,
 ): TaskRepository {
   return {
-    async list() {
+    async list(userId) {
       const { data, error } = await client
         .from('tasks')
         .select('*')
+        .eq('user_id', userId)
         .order('status', { ascending: true })
         .order('position', { ascending: true })
         .order('created_at', { ascending: true })
