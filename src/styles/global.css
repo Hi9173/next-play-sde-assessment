@@ -92,6 +92,7 @@ a {
   align-items: center;
   min-height: 44px;
   gap: 10px;
+  color: var(--text);
   text-decoration: none;
 }
 
@@ -159,6 +160,10 @@ a {
   color: var(--muted);
 }
 
+.system-status--syncing {
+  color: var(--warning);
+}
+
 .workspace {
   width: 100%;
   max-width: 1720px;
@@ -166,11 +171,133 @@ a {
   padding: 36px 32px 20px;
 }
 
+.workspace--loading {
+  padding-top: 44px;
+}
+
+.loading-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 32px;
+  color: var(--text);
+}
+
+.loading-intro h1 {
+  margin: 10px 0 0;
+  color: var(--text);
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.loading-intro p {
+  margin: 13px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.loading-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.loading-indicator span {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: loading-pulse 900ms ease-in-out infinite alternate;
+}
+
+.loading-indicator span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.loading-indicator span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.loading-column {
+  overflow: hidden;
+}
+
+.loading-column::before {
+  background: var(--line-strong);
+  box-shadow: none;
+}
+
+.loading-column__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 3px 0;
+}
+
+.loading-column__cards {
+  display: grid;
+  gap: 10px;
+  padding-top: 28px;
+}
+
+.skeleton {
+  display: block;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(154, 171, 186, 0.09);
+}
+
+.skeleton::after {
+  display: block;
+  width: 55%;
+  height: 100%;
+  content: '';
+  background: linear-gradient(90deg, transparent, rgba(244, 247, 251, 0.07), transparent);
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+.skeleton--signal {
+  width: 7px;
+  height: 30px;
+}
+
+.skeleton--heading {
+  width: 46%;
+  height: 18px;
+}
+
+.skeleton--count {
+  width: 34px;
+  height: 30px;
+  margin-left: auto;
+}
+
+.skeleton--subheading {
+  width: 38%;
+  height: 10px;
+  margin: 13px 0 0 20px;
+}
+
+.skeleton--card {
+  height: 178px;
+  border: 1px solid var(--line);
+  background: rgba(19, 26, 34, 0.72);
+}
+
+.skeleton--card-short {
+  height: 146px;
+  opacity: 0.72;
+}
+
 .project-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 28px 32px;
   margin-bottom: 28px;
+  color: var(--text);
 }
 
 .project-header__identity {
@@ -207,6 +334,7 @@ a {
 
 .project-header h1 {
   margin: 0;
+  color: var(--text);
   font-size: clamp(32px, 4vw, 52px);
   line-height: 1;
   letter-spacing: -0.045em;
@@ -356,6 +484,7 @@ a {
 }
 
 .stat__value {
+  color: var(--text);
   font-size: 20px;
   line-height: 1.1;
   font-weight: 650;
@@ -390,6 +519,7 @@ a {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  color: var(--text);
   background: rgba(13, 18, 24, 0.7);
   animation: column-enter 420ms both;
   animation-delay: calc(var(--sequence) * 45ms);
@@ -454,6 +584,7 @@ a {
 
 .column-header h2 {
   margin: 0;
+  color: var(--text);
   font-size: 16px;
   letter-spacing: -0.015em;
   font-weight: 650;
@@ -495,6 +626,7 @@ a {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  color: var(--text);
   background: linear-gradient(145deg, rgba(23, 31, 41, 0.98), rgba(17, 23, 30, 0.98));
   box-shadow: var(--shadow-card);
   transition:
@@ -587,6 +719,7 @@ a {
 
 .task-card h3 {
   margin: 0;
+  color: var(--text);
   font-size: 15px;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -727,6 +860,28 @@ a {
   }
 }
 
+@keyframes loading-pulse {
+  from {
+    opacity: 0.28;
+    transform: translateY(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes skeleton-sweep {
+  from {
+    transform: translateX(-120%);
+  }
+
+  to {
+    transform: translateX(220%);
+  }
+}
+
 @media (max-width: 920px) {
   .utility-bar {
     padding: 0 20px;
@@ -734,6 +889,10 @@ a {
 
   .workspace {
     padding: 28px 20px 18px;
+  }
+
+  .workspace--loading {
+    padding-top: 32px;
   }
 
   .project-header {
@@ -792,6 +951,15 @@ a {
 
   .project-header h1 {
     font-size: clamp(34px, 11vw, 44px);
+  }
+
+  .loading-intro {
+    align-items: center;
+  }
+
+  .loading-intro p {
+    max-width: 280px;
+    line-height: 1.55;
   }
 
   .project-header__identity > p {
