@@ -313,7 +313,7 @@ Commit: `feat: load guest boards from Supabase`
 - Consumes: Justin's Supabase project URL and publishable/anon browser key.
 - Produces: one working guest board per browser storage profile, isolated by RLS.
 
-- [ ] **Step 1: Request the public project credentials**
+- [x] **Step 1: Request the public project credentials**
 
 Ask for exactly:
 
@@ -324,19 +324,19 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_<public-value>
 
 Accept the legacy `anon` browser key if the project does not offer a publishable key. Reject any `service_role`, `secret`, or `sb_secret_` key.
 
-- [ ] **Step 2: Apply the migration and enable anonymous sign-ins**
+- [x] **Step 2: Apply the migration and enable anonymous sign-ins**
 
 Run the migration in the Supabase SQL editor, then enable **Authentication > Providers > Anonymous Sign-Ins** in the dashboard.
 
-- [ ] **Step 3: Verify session persistence and empty state**
+- [x] **Step 3: Verify session persistence and empty state**
 
 Load the app, capture the anonymous user ID, refresh, and confirm the same ID remains and the empty four-column board renders.
 
-- [ ] **Step 4: Verify RLS with two guest sessions**
+- [x] **Step 4: Verify RLS with two guest sessions**
 
 Use two isolated browser contexts. Insert one temporary row through each context's authenticated client, confirm each context selects only its own row, confirm cross-user update/delete attempts affect zero rows, then delete each context's own temporary row.
 
-- [ ] **Step 5: Run full checkpoint verification**
+- [x] **Step 5: Run full checkpoint verification**
 
 Run: `pnpm test && pnpm typecheck && pnpm lint && pnpm build`
 
@@ -344,6 +344,6 @@ Expected: all commands pass.
 
 Run desktop and mobile browser smoke tests for default, `?state=loading`, and `?state=empty`; expected: no console errors, no page-level horizontal overflow, and all four accessible workflow regions.
 
-- [ ] **Step 6: Stop for Justin's manual checkpoint review**
+- [x] **Step 6: Stop for Justin's manual checkpoint review**
 
 Provide the local review URL, summarize the configured Supabase steps, and do not begin Checkpoint 3 until approval.
