@@ -11,7 +11,6 @@ Success means a reviewer can open the live app, receive an anonymous guest sessi
 - Use Supabase Free Tier for authentication and persistence.
 - Use GitHub for version control and submission sharing.
 - Host the final frontend on Netlify or Cloudflare Pages because a Vercel account is not currently available.
-- Keep the build within the assessment's 3 to 12 hour guidance.
 - Never expose or commit a Supabase service-role key.
 - Keep the confidential assessment PDF local and out of the public repository.
 - Name the final submission `justin_he_task_manager_assessment.pdf`.
