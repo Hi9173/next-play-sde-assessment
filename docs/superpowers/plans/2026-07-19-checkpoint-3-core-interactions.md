@@ -181,7 +181,7 @@ Commit: `feat: persist owner-scoped task mutations`
 - Produces: `tasks`, `notice`, `isMutating`, `createTask`, `updateTask`, `deleteTask`, `moveTask`.
 - Throws create/edit/delete errors back to the dialog while keeping board notices for move failures.
 
-- [ ] **Step 1: Write failing optimistic create and edit tests**
+- [x] **Step 1: Write failing optimistic create and edit tests**
 
 ```ts
 it('shows an optimistic card and replaces it with the stored row', async () => {
@@ -199,17 +199,17 @@ it('restores the prior task when an edit fails', async () => {
 })
 ```
 
-- [ ] **Step 2: Run controller tests and verify RED**
+- [x] **Step 2: Run controller tests and verify RED**
 
 Run: `pnpm test src/features/board/useTaskBoard.test.tsx`
 
 Expected: FAIL because the hook does not exist.
 
-- [ ] **Step 3: Implement create/edit/delete snapshots and rollback**
+- [x] **Step 3: Implement create/edit/delete snapshots and rollback**
 
 Each mutation captures the current task array, applies the optimistic state synchronously, awaits the repository, and either reconciles the stored row or restores the snapshot before rethrowing. Reject overlapping operations while `isMutating` is true.
 
-- [ ] **Step 4: Write failing move rollback test**
+- [x] **Step 4: Write failing move rollback test**
 
 ```ts
 it('restores the exact board and reports a failed move', async () => {
@@ -219,7 +219,7 @@ it('restores the exact board and reports a failed move', async () => {
 })
 ```
 
-- [ ] **Step 5: Implement optimistic move persistence and verify GREEN**
+- [x] **Step 5: Implement optimistic move persistence and verify GREEN**
 
 Use the pure movement helper, persist `changedPlacements(before, after)`, retain the moved state on success, and restore the exact snapshot with an actionable notice on failure.
 
@@ -227,7 +227,7 @@ Run: `pnpm test src/features/board/useTaskBoard.test.tsx src/features/board/boar
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 Commit: `feat: add optimistic board interactions`
 
