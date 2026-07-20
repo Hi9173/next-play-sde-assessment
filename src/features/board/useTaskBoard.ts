@@ -62,6 +62,8 @@ export function useTaskBoard(
     setIsMutating(false)
   }, [])
 
+  const dismissNotice = useCallback(() => setNotice(null), [])
+
   const createTask = useCallback(
     async (draft: TaskDraft): Promise<Task> => {
       beginMutation()
@@ -200,6 +202,6 @@ export function useTaskBoard(
     updateTask,
     deleteTask,
     moveTask,
-    dismissNotice: () => setNotice(null),
+    dismissNotice,
   }
 }

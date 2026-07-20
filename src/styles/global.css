@@ -1035,28 +1035,37 @@ a {
 }
 
 .operation-notice {
+  position: fixed;
+  z-index: 80;
+  right: 24px;
+  bottom: 24px;
   display: flex;
-  min-height: 46px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  min-height: 40px;
   align-items: center;
-  gap: 10px;
-  margin: -10px 0 18px;
-  padding: 10px 12px 10px 14px;
-  border: 1px solid rgba(102, 227, 154, 0.28);
-  border-radius: var(--radius);
-  color: var(--muted-strong);
-  background: linear-gradient(90deg, var(--success-soft), rgba(13, 18, 24, 0.94));
-  box-shadow: var(--shadow-card);
-  font-size: 12px;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid rgba(102, 227, 154, 0.18);
+  border-radius: 10px;
+  color: var(--muted);
+  background: rgba(10, 14, 19, 0.9);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(10px);
+  font-size: 11px;
+  animation: operation-notice-dismiss 1s ease forwards;
 }
 
 .operation-notice--error {
   border-color: rgba(255, 116, 116, 0.3);
   background: linear-gradient(90deg, var(--danger-soft), rgba(13, 18, 24, 0.94));
+  animation: none;
 }
 
 .operation-notice__icon {
   display: inline-flex;
-  color: var(--success);
+  color: rgba(102, 227, 154, 0.72);
 }
 
 .operation-notice--error .operation-notice__icon {
@@ -1081,6 +1090,19 @@ a {
 .operation-notice > button:hover {
   color: var(--text);
   background: rgba(244, 247, 251, 0.06);
+}
+
+@keyframes operation-notice-dismiss {
+  0%,
+  70% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .task-dialog-backdrop {
@@ -1553,6 +1575,12 @@ a {
     display: none;
   }
 
+  .operation-notice {
+    right: 12px;
+    bottom: 12px;
+    max-width: calc(100vw - 24px);
+  }
+
   .task-dialog-backdrop {
     align-items: end;
     padding: 0;
@@ -1607,5 +1635,9 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .operation-notice--success {
+    animation: none !important;
   }
 }
