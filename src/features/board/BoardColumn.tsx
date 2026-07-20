@@ -1,4 +1,9 @@
 import { CaretRight, Plus } from '@phosphor-icons/react'
+import { useDroppable } from '@dnd-kit/core'
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 import type { CSSProperties } from 'react'
 
 import { TaskCard } from '../tasks/TaskCard'
@@ -12,6 +17,8 @@ interface BoardColumnProps {
   onAdd?: () => void
   onEdit?: (task: Task) => void
   isBusy?: boolean
+  canDrop?: boolean
+  canDrag?: boolean
 }
 
 export function BoardColumn({
@@ -22,8 +29,15 @@ export function BoardColumn({
   onAdd,
   onEdit,
   isBusy = false,
+  canDrop = false,
+  canDrag = false,
 }: BoardColumnProps) {
   const headingId = `column-${column.id}`
+  const { isOver, setNodeRef } = useDroppable({
+    id: `lane-${column.id}`,
+    data: { type: 'column', status: column.id },
+    disabled: !canDrop,
+  })
 
   return (
     <section
@@ -45,28 +59,38 @@ export function BoardColumn({
         <p>{column.description}</p>
       </header>
 
-      <div className="column-tasks">
-        {tasks.length > 0 ? (
-          tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              today={today}
-              onEdit={onEdit ? () => onEdit(task) : undefined}
-              isBusy={isBusy}
-            />
-          ))
-        ) : (
-          <div className="empty-lane">
-            <span className="empty-lane__icon" aria-hidden="true">
-              <CaretRight size={19} weight="bold" />
-            </span>
-            <div>
-              <strong>Clear lane</strong>
-              <span>No tasks in this stage</span>
+      <div
+        ref={setNodeRef}
+        className={`column-tasks${isOver ? ' column-tasks--over' : ''}`}
+        data-drop-target={canDrop ? 'true' : undefined}
+      >
+        <SortableContext
+          items={tasks.map((task) => task.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          {tasks.length > 0 ? (
+            tasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                today={today}
+                onEdit={onEdit ? () => onEdit(task) : undefined}
+                isBusy={isBusy}
+                canDrag={canDrag}
+              />
+            ))
+          ) : (
+            <div className="empty-lane">
+              <span className="empty-lane__icon" aria-hidden="true">
+                <CaretRight size={19} weight="bold" />
+              </span>
+              <div>
+                <strong>Clear lane</strong>
+                <span>No tasks in this stage</span>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </SortableContext>
       </div>
 
       <button

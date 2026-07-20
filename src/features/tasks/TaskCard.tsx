@@ -5,6 +5,8 @@ import {
   Flag,
   Warning,
 } from '@phosphor-icons/react'
+import { useSortable } from '@dnd-kit/sortable'
+import type { CSSProperties } from 'react'
 
 import { getDueState } from '../board/boardModel'
 import type { DueState, Task } from '../board/types'
@@ -14,6 +16,7 @@ interface TaskCardProps {
   today: Date
   onEdit?: () => void
   isBusy?: boolean
+  canDrag?: boolean
 }
 
 const dueStateLabels: Record<DueState, string> = {
@@ -52,13 +55,37 @@ export function TaskCard({
   today,
   onEdit,
   isBusy = false,
+  canDrag = false,
 }: TaskCardProps) {
   const dueState = getDueState(task, today)
   const formattedDueDate = formatDueDate(task.dueDate)
   const disciplineClass = task.discipline.toLowerCase()
+  const {
+    attributes,
+    isDragging,
+    listeners,
+    setActivatorNodeRef,
+    setNodeRef,
+    transform,
+    transition,
+  } = useSortable({
+    id: task.id,
+    data: { type: 'task', status: task.status, taskId: task.id },
+    disabled: !canDrag || isBusy,
+  })
+  const style: CSSProperties = {
+    transform: transform
+      ? `translate3d(${transform.x}px, ${transform.y}px, 0) scaleX(${transform.scaleX}) scaleY(${transform.scaleY})`
+      : undefined,
+    transition,
+  }
 
   return (
-    <article className={`task-card task-card--${disciplineClass}`}>
+    <article
+      ref={setNodeRef}
+      className={`task-card task-card--${disciplineClass}${isDragging ? ' task-card--dragging' : ''}`}
+      style={style}
+    >
       <button
         className="task-card__open"
         type="button"
@@ -73,11 +100,18 @@ export function TaskCard({
           {task.discipline}
         </span>
         <button
+          ref={setActivatorNodeRef}
           className="drag-handle"
           type="button"
-          disabled
+          disabled={!canDrag || isBusy}
+          {...attributes}
+          {...listeners}
           aria-label={`Move ${task.title}`}
-          title="Drag controls activate in checkpoint 3"
+          title={
+            canDrag
+              ? 'Drag, or press Space then use arrow keys'
+              : 'Available on the live board'
+          }
         >
           <DotsSixVertical size={18} weight="bold" aria-hidden="true" />
         </button>

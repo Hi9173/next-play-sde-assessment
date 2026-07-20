@@ -315,31 +315,31 @@ Commit: `feat: add accessible task CRUD flows`
 - Produces: sortable task cards and droppable lanes inside one `DndContext`.
 - Produces: mouse activation after 8px, touch activation after 200ms with 6px tolerance, and `sortableKeyboardCoordinates` for Space/Enter plus arrow-key movement.
 
-- [ ] **Step 1: Install pinned drag dependencies**
+- [x] **Step 1: Install pinned drag dependencies**
 
 Run: `pnpm add @dnd-kit/core@6.3.1 @dnd-kit/sortable@10.0.0`
 
 Expected: exact versions recorded in `package.json` and `pnpm-lock.yaml`.
 
-- [ ] **Step 2: Write failing drag semantics tests**
+- [x] **Step 2: Write failing drag semantics tests**
 
 Require every interactive task to expose a focusable `Move <title>` handle with the `aria-pressed`/drag attributes supplied by `useSortable`, and require all four columns to remain drop targets when empty.
 
-- [ ] **Step 3: Run board tests and verify RED**
+- [x] **Step 3: Run board tests and verify RED**
 
 Run: `pnpm test src/features/board/Board.test.tsx`
 
 Expected: FAIL because the cards and lanes are not sortable/droppable.
 
-- [ ] **Step 4: Implement sensors, sortable cards, and droppable lanes**
+- [x] **Step 4: Implement sensors, sortable cards, and droppable lanes**
 
 Use `DndContext`, `SortableContext`, `useSortable`, and `useDroppable`. Resolve a drop over either a task or an empty lane into a target status/index, call the optimistic controller, render a lifted card state, customize screen-reader instructions/announcements, and disable new drags during persistence.
 
-- [ ] **Step 5: Add motion and touch-safe styling**
+- [x] **Step 5: Add motion and touch-safe styling**
 
 Give drag handles at least a 44px hit area on coarse pointers, show lift and valid-target states without changing layout, prevent accidental text selection during an active drag, and remove nonessential transitions under `prefers-reduced-motion: reduce`.
 
-- [ ] **Step 6: Run component tests and commit**
+- [x] **Step 6: Run component tests and commit**
 
 Run: `pnpm test src/features/board src/features/tasks src/app`
 

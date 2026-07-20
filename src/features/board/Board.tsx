@@ -1,4 +1,16 @@
 import { GameController, Pulse } from '@phosphor-icons/react'
+import {
+  closestCorners,
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  type Announcements,
+  type DragEndEvent,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useState } from 'react'
 
 import { TaskDialog } from '../tasks/TaskDialog'
@@ -51,6 +63,16 @@ export function Board({
   taskRepository,
 }: BoardProps) {
   const [dialog, setDialog] = useState<DialogState>(null)
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 6 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  )
   const isCloudConnected = connection === 'cloud'
   const isInteractive = Boolean(isCloudConnected && guestId && taskRepository)
   const board = useTaskBoard(
@@ -61,9 +83,54 @@ export function Board({
   const groupedTasks = groupTasksByStatus(board.tasks)
   const stats = deriveBoardStats(board.tasks, today)
   const guestReference = guestId?.slice(0, 8).toUpperCase()
+  const taskTitle = (taskId: string) =>
+    board.tasks.find((task) => task.id === taskId)?.title ?? 'task'
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Picked up ${taskTitle(String(active.id))}.`,
+    onDragOver: ({ active, over }) =>
+      over
+        ? `${taskTitle(String(active.id))} is over ${
+            (over.data.current?.status as TaskStatus | undefined) ?? 'the board'
+          }.`
+        : `${taskTitle(String(active.id))} is no longer over a drop target.`,
+    onDragEnd: ({ active, over }) =>
+      over
+        ? `${taskTitle(String(active.id))} was dropped.`
+        : `${taskTitle(String(active.id))} was returned to its previous position.`,
+    onDragCancel: ({ active }) =>
+      `Movement cancelled. ${taskTitle(String(active.id))} was returned.`,
+  }
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    setActiveTaskId(null)
+    if (!over || !isInteractive || board.isMutating) {
+      return
+    }
+
+    const activeId = String(active.id)
+    if (activeId === String(over.id)) {
+      return
+    }
+
+    const targetStatus = over.data.current?.status as TaskStatus | undefined
+    if (!targetStatus) {
+      return
+    }
+
+    const targetLane = groupedTasks[targetStatus]
+    const targetIndex =
+      over.data.current?.type === 'task'
+        ? Math.max(
+            0,
+            targetLane.findIndex((task) => task.id === String(over.id)),
+          )
+        : targetLane.length
+
+    void board.moveTask(activeId, targetStatus, targetIndex)
+  }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${activeTaskId ? ' app-shell--dragging' : ''}`}>
       <header className="utility-bar">
         <a className="brand-lockup" href="#board" aria-label="Stageboard home">
           <span className="brand-mark" aria-hidden="true">
@@ -108,30 +175,47 @@ export function Board({
           />
         )}
 
-        <div className="board-scroll" aria-label="Launch Readiness task board">
-          <div className="board-grid">
-            {BOARD_COLUMNS.map((column, index) => (
-              <BoardColumn
-                key={column.id}
-                column={column}
-                tasks={groupedTasks[column.id]}
-                today={today}
-                sequence={index}
-                onAdd={
-                  isInteractive
-                    ? () => setDialog({ mode: 'create', status: column.id })
-                    : undefined
-                }
-                onEdit={
-                  isInteractive
-                    ? (task) => setDialog({ mode: 'edit', task })
-                    : undefined
-                }
-                isBusy={board.isMutating}
-              />
-            ))}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          accessibility={{
+            announcements,
+            screenReaderInstructions: {
+              draggable:
+                'Press Space or Enter to pick up a task. Use arrow keys to move it, then press Space or Enter to drop. Press Escape to cancel.',
+            },
+          }}
+          onDragStart={({ active }) => setActiveTaskId(String(active.id))}
+          onDragCancel={() => setActiveTaskId(null)}
+          onDragEnd={handleDragEnd}
+        >
+          <div className="board-scroll" aria-label="Launch Readiness task board">
+            <div className="board-grid">
+              {BOARD_COLUMNS.map((column, index) => (
+                <BoardColumn
+                  key={column.id}
+                  column={column}
+                  tasks={groupedTasks[column.id]}
+                  today={today}
+                  sequence={index}
+                  onAdd={
+                    isInteractive
+                      ? () => setDialog({ mode: 'create', status: column.id })
+                      : undefined
+                  }
+                  onEdit={
+                    isInteractive
+                      ? (task) => setDialog({ mode: 'edit', task })
+                      : undefined
+                  }
+                  isBusy={board.isMutating}
+                  canDrop={isInteractive && !board.isMutating}
+                  canDrag={isInteractive && !board.isMutating}
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        </DndContext>
 
         <footer className="workspace-footer">
           <span>
@@ -141,7 +225,7 @@ export function Board({
           </span>
           <span>
             {isInteractive
-              ? 'Task controls online / drag calibration ready'
+              ? 'Drag: pointer / touch / keyboard'
               : 'Interactive controls available on live board'}
           </span>
         </footer>

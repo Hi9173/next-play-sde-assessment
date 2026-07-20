@@ -145,4 +145,22 @@ describe('Board', () => {
     expect(screen.getAllByRole('button', { name: /add task/i })).toHaveLength(4)
     expect(screen.getAllByRole('button', { name: /add task/i })[0]).toBeDisabled()
   })
+
+  it('exposes focusable drag controls and four drop targets on the live board', () => {
+    render(
+      <Board
+        tasks={[task]}
+        connection="cloud"
+        guestId="guest-1"
+        taskRepository={repository()}
+      />,
+    )
+
+    const moveHandle = screen.getByRole('button', {
+      name: `Move ${task.title}`,
+    })
+    expect(moveHandle).toBeEnabled()
+    expect(moveHandle).toHaveAttribute('aria-describedby')
+    expect(document.querySelectorAll('[data-drop-target="true"]')).toHaveLength(4)
+  })
 })
