@@ -9,6 +9,9 @@ interface BoardColumnProps {
   tasks: Task[]
   today: Date
   sequence: number
+  onAdd?: () => void
+  onEdit?: (task: Task) => void
+  isBusy?: boolean
 }
 
 export function BoardColumn({
@@ -16,6 +19,9 @@ export function BoardColumn({
   tasks,
   today,
   sequence,
+  onAdd,
+  onEdit,
+  isBusy = false,
 }: BoardColumnProps) {
   const headingId = `column-${column.id}`
 
@@ -42,7 +48,13 @@ export function BoardColumn({
       <div className="column-tasks">
         {tasks.length > 0 ? (
           tasks.map((task) => (
-            <TaskCard key={task.id} task={task} today={today} />
+            <TaskCard
+              key={task.id}
+              task={task}
+              today={today}
+              onEdit={onEdit ? () => onEdit(task) : undefined}
+              isBusy={isBusy}
+            />
           ))
         ) : (
           <div className="empty-lane">
@@ -60,8 +72,9 @@ export function BoardColumn({
       <button
         className="column-add"
         type="button"
-        disabled
-        title="Task creation activates in checkpoint 3"
+        disabled={!onAdd || isBusy}
+        title={onAdd ? `Add a task to ${column.title}` : 'Available on the live board'}
+        onClick={onAdd}
       >
         <Plus size={16} weight="bold" aria-hidden="true" />
         Add task

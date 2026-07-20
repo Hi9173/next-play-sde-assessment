@@ -12,6 +12,8 @@ import type { DueState, Task } from '../board/types'
 interface TaskCardProps {
   task: Task
   today: Date
+  onEdit?: () => void
+  isBusy?: boolean
 }
 
 const dueStateLabels: Record<DueState, string> = {
@@ -45,13 +47,25 @@ function formatDueDate(dueDate: string | null): string | null {
   }).format(new Date(`${dueDate}T00:00:00`))
 }
 
-export function TaskCard({ task, today }: TaskCardProps) {
+export function TaskCard({
+  task,
+  today,
+  onEdit,
+  isBusy = false,
+}: TaskCardProps) {
   const dueState = getDueState(task, today)
   const formattedDueDate = formatDueDate(task.dueDate)
   const disciplineClass = task.discipline.toLowerCase()
 
   return (
     <article className={`task-card task-card--${disciplineClass}`}>
+      <button
+        className="task-card__open"
+        type="button"
+        aria-label={`Edit ${task.title}`}
+        disabled={!onEdit || isBusy}
+        onClick={onEdit}
+      />
       <div className="task-card__topline">
         <span className="task-id">{task.id}</span>
         <span className="discipline-tag">

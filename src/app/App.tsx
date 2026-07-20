@@ -3,6 +3,10 @@ import { useEffect, useState } from 'react'
 import { Board } from '../features/board/Board'
 import { LoadingBoard } from '../features/board/LoadingBoard'
 import type { Task } from '../features/board/types'
+import {
+  liveTaskRepository,
+  type TaskRepository,
+} from '../features/tasks/taskRepository'
 import { ErrorBoard } from './ErrorBoard'
 import {
   loadLiveTaskBoard,
@@ -11,6 +15,7 @@ import {
 
 interface AppProps {
   loadBoard?: () => Promise<TaskBoardLoadResult>
+  taskRepository?: TaskRepository
 }
 
 type StartupState =
@@ -24,7 +29,7 @@ function normalizeError(error: unknown): Error {
     : new Error('An unexpected synchronization error occurred.')
 }
 
-function LiveApp({ loadBoard }: Required<AppProps>) {
+function LiveApp({ loadBoard, taskRepository }: Required<AppProps>) {
   const [attempt, setAttempt] = useState(0)
   const [startup, setStartup] = useState<StartupState>({ status: 'loading' })
 
@@ -55,6 +60,7 @@ function LiveApp({ loadBoard }: Required<AppProps>) {
         tasks={startup.tasks}
         connection="cloud"
         guestId={startup.userId}
+        taskRepository={taskRepository}
       />
     )
   }
@@ -74,7 +80,10 @@ function LiveApp({ loadBoard }: Required<AppProps>) {
   return <LoadingBoard />
 }
 
-export function App({ loadBoard = loadLiveTaskBoard }: AppProps) {
+export function App({
+  loadBoard = loadLiveTaskBoard,
+  taskRepository = liveTaskRepository,
+}: AppProps) {
   const previewState = new URLSearchParams(window.location.search).get('state')
 
   if (previewState === 'loading') {
@@ -85,5 +94,5 @@ export function App({ loadBoard = loadLiveTaskBoard }: AppProps) {
     return <Board tasks={[]} />
   }
 
-  return <LiveApp loadBoard={loadBoard} />
+  return <LiveApp loadBoard={loadBoard} taskRepository={taskRepository} />
 }

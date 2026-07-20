@@ -11,6 +11,8 @@ import type { BoardStats } from './types'
 
 interface BoardHeaderProps {
   stats: BoardStats
+  onCreate?: () => void
+  isBusy?: boolean
 }
 
 interface StatProps {
@@ -34,7 +36,11 @@ function Stat({ icon, label, value, tone = 'neutral' }: StatProps) {
   )
 }
 
-export function BoardHeader({ stats }: BoardHeaderProps) {
+export function BoardHeader({
+  stats,
+  onCreate,
+  isBusy = false,
+}: BoardHeaderProps) {
   return (
     <section className="project-header" aria-labelledby="project-title">
       <div className="project-header__identity">
@@ -64,8 +70,11 @@ export function BoardHeader({ stats }: BoardHeaderProps) {
         <button
           className="primary-action"
           type="button"
-          disabled
-          title="Task creation activates in checkpoint 3"
+          disabled={!onCreate || isBusy}
+          title={
+            onCreate ? 'Create a production task' : 'Available on the live board'
+          }
+          onClick={onCreate}
         >
           <Plus size={18} weight="bold" aria-hidden="true" />
           <span>New task</span>

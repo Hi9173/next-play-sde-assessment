@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { getSupabaseClient } from '../../lib/supabase/client'
 import type { Database, TaskRow } from '../../lib/supabase/database.types'
 import type {
   Task,
@@ -145,4 +146,19 @@ export function createTaskRepository(
       )
     },
   }
+}
+
+function liveRepository(): TaskRepository {
+  return createTaskRepository(getSupabaseClient())
+}
+
+export const liveTaskRepository: TaskRepository = {
+  list: (userId) => liveRepository().list(userId),
+  create: (userId, draft, position) =>
+    liveRepository().create(userId, draft, position),
+  update: (userId, taskId, draft) =>
+    liveRepository().update(userId, taskId, draft),
+  remove: (userId, taskId) => liveRepository().remove(userId, taskId),
+  persistPlacements: (userId, placements) =>
+    liveRepository().persistPlacements(userId, placements),
 }

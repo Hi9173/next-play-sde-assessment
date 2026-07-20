@@ -253,7 +253,7 @@ Commit: `feat: add optimistic board interactions`
 - Produces: a focus-managed `role="dialog"` with labelled fields and inline errors.
 - Produces: active header/column create controls, card edit controls, inline delete confirmation, and board-level mutation notices.
 
-- [ ] **Step 1: Write failing dialog validation and failure-state tests**
+- [x] **Step 1: Write failing dialog validation and failure-state tests**
 
 ```ts
 it('keeps the dialog open and focuses the title error', async () => {
@@ -273,27 +273,27 @@ it('keeps form values when persistence fails', async () => {
 })
 ```
 
-- [ ] **Step 2: Run dialog tests and verify RED**
+- [x] **Step 2: Run dialog tests and verify RED**
 
 Run: `pnpm test src/features/tasks/TaskDialog.test.tsx`
 
 Expected: FAIL because the dialog does not exist.
 
-- [ ] **Step 3: Build the focus-managed task dialog**
+- [x] **Step 3: Build the focus-managed task dialog**
 
 Render title, description, status, priority, discipline, and due-date inputs. Focus title on open, close on Escape only while idle, cycle Tab focus within the modal, return actionable submission errors inline, and use an explicit two-step delete confirmation in edit mode.
 
-- [ ] **Step 4: Write failing board CRUD integration tests**
+- [x] **Step 4: Write failing board CRUD integration tests**
 
 Test the primary `New task`, each lane's `Add task`, card edit, saved row reconciliation, delete confirmation, summary-count updates, and disabled interaction controls while a mutation is pending. Preview routes must remain non-mutating.
 
-- [ ] **Step 5: Connect the controller and dialog, then verify GREEN**
+- [x] **Step 5: Connect the controller and dialog, then verify GREEN**
 
 Run: `pnpm test src/features/tasks/TaskDialog.test.tsx src/features/board/Board.test.tsx src/app/App.test.tsx`
 
 Expected: PASS with no React act warnings.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 Commit: `feat: add accessible task CRUD flows`
 

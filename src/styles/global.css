@@ -52,7 +52,9 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -527,6 +529,23 @@ a {
   opacity: 0.88;
 }
 
+.primary-action:not(:disabled),
+.column-add:not(:disabled),
+.drag-handle:not(:disabled) {
+  cursor: pointer;
+}
+
+.primary-action:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 32px rgba(67, 231, 255, 0.22);
+}
+
+.column-add:not(:disabled):hover {
+  border-color: var(--column-color);
+  color: var(--column-color);
+  background: rgba(154, 171, 186, 0.05);
+}
+
 .stat-strip {
   grid-column: 1 / -1;
   display: grid;
@@ -740,6 +759,30 @@ a {
     background var(--motion-base) ease;
 }
 
+.task-card__open {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.task-card__open:not(:disabled) {
+  cursor: pointer;
+}
+
+.task-card__open:disabled {
+  pointer-events: none;
+}
+
+.task-card__open:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
 .task-card::after {
   position: absolute;
   inset: 0 auto 0 0;
@@ -806,6 +849,8 @@ a {
 }
 
 .drag-handle {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   width: 32px;
   height: 32px;
@@ -951,6 +996,347 @@ a {
   color: var(--muted);
   font-size: 9px;
   letter-spacing: 0.08em;
+}
+
+.operation-notice {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 10px;
+  margin: -10px 0 18px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid rgba(102, 227, 154, 0.28);
+  border-radius: var(--radius);
+  color: var(--muted-strong);
+  background: linear-gradient(90deg, var(--success-soft), rgba(13, 18, 24, 0.94));
+  box-shadow: var(--shadow-card);
+  font-size: 12px;
+}
+
+.operation-notice--error {
+  border-color: rgba(255, 116, 116, 0.3);
+  background: linear-gradient(90deg, var(--danger-soft), rgba(13, 18, 24, 0.94));
+}
+
+.operation-notice__icon {
+  display: inline-flex;
+  color: var(--success);
+}
+
+.operation-notice--error .operation-notice__icon {
+  color: var(--danger);
+}
+
+.operation-notice > button {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.operation-notice > button:hover {
+  color: var(--text);
+  background: rgba(244, 247, 251, 0.06);
+}
+
+.task-dialog-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  place-items: center;
+  padding: 24px;
+  background: rgba(3, 6, 9, 0.76);
+  backdrop-filter: blur(12px);
+  animation: dialog-backdrop-enter var(--motion-base) ease both;
+}
+
+.task-dialog {
+  position: relative;
+  width: min(720px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border: 1px solid rgba(67, 231, 255, 0.24);
+  border-radius: 16px;
+  color: var(--text);
+  background:
+    linear-gradient(135deg, rgba(67, 231, 255, 0.055), transparent 32%),
+    #0d1218;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.018);
+  animation: dialog-enter var(--motion-base) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.task-dialog::before {
+  position: absolute;
+  top: 0;
+  left: 28px;
+  width: 52px;
+  height: 2px;
+  content: '';
+  background: var(--accent);
+  box-shadow: 0 0 18px rgba(67, 231, 255, 0.55);
+}
+
+.task-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 28px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.task-dialog__eyebrow,
+.task-dialog__required,
+.task-field > label,
+.task-field__counter,
+.task-field__error,
+.task-dialog__error strong {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+.task-dialog__eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: 0.16em;
+}
+
+.task-dialog__header h2 {
+  margin: 0;
+  font-size: clamp(23px, 4vw, 31px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.task-dialog__close {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  background: rgba(8, 11, 15, 0.56);
+  cursor: pointer;
+}
+
+.task-dialog__close:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.task-dialog__form {
+  display: grid;
+  gap: 18px;
+  padding: 24px 28px 28px;
+}
+
+.task-dialog__field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.task-field {
+  position: relative;
+  display: grid;
+  gap: 7px;
+}
+
+.task-field > label {
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.task-field > label span {
+  color: var(--accent);
+}
+
+.task-field input,
+.task-field textarea,
+.task-field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  outline: 0;
+  color: var(--text);
+  background: rgba(8, 11, 15, 0.72);
+  transition:
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    background var(--motion-fast) ease;
+}
+
+.task-field textarea {
+  min-height: 112px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.task-field input:focus,
+.task-field textarea:focus,
+.task-field select:focus {
+  border-color: var(--accent);
+  background: rgba(13, 20, 27, 0.94);
+  box-shadow: 0 0 0 3px rgba(67, 231, 255, 0.09);
+}
+
+.task-field input[aria-invalid='true'],
+.task-field textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.task-field__counter {
+  position: absolute;
+  right: 9px;
+  bottom: 8px;
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.task-field__error {
+  color: var(--danger);
+  font-size: 9px;
+}
+
+.task-dialog__error {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 116, 116, 0.3);
+  border-radius: 10px;
+  color: var(--muted-strong);
+  background: var(--danger-soft);
+  font-size: 12px;
+}
+
+.task-dialog__error strong {
+  color: var(--danger);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.task-dialog__delete-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid rgba(255, 116, 116, 0.28);
+  border-radius: 10px;
+  background: var(--danger-soft);
+}
+
+.task-dialog__delete-confirm > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.task-dialog__delete-confirm strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.task-dialog__delete-confirm span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.task-dialog__delete-confirm > div:last-child,
+.task-dialog__footer-actions {
+  display: flex;
+  gap: 9px;
+}
+
+.task-dialog__delete-confirm button,
+.task-dialog__footer button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  color: var(--muted-strong);
+  background: rgba(8, 11, 15, 0.62);
+  cursor: pointer;
+}
+
+.task-dialog__delete-confirm button:disabled,
+.task-dialog__footer button:disabled,
+.task-dialog__close:disabled {
+  cursor: wait;
+  opacity: 0.64;
+}
+
+.task-dialog__delete-confirm .danger-action,
+.task-dialog__footer .delete-action {
+  border-color: rgba(255, 116, 116, 0.26);
+  color: var(--danger);
+}
+
+.task-dialog__delete-confirm .danger-action {
+  color: #190808;
+  background: var(--danger);
+  font-weight: 700;
+}
+
+.task-dialog__footer .primary-action {
+  border-color: var(--accent);
+  color: #031014;
+  background: var(--accent);
+}
+
+.task-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.task-dialog__required {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+@keyframes dialog-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes column-enter {
@@ -1129,6 +1515,48 @@ a {
 
   .workspace-footer span:first-child {
     display: none;
+  }
+
+  .task-dialog-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .task-dialog {
+    width: 100%;
+    max-height: 94dvh;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .task-dialog__header {
+    padding: 22px 20px 18px;
+  }
+
+  .task-dialog__form {
+    padding: 20px;
+  }
+
+  .task-dialog__field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-dialog__delete-confirm,
+  .task-dialog__footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .task-dialog__delete-confirm > div:last-child,
+  .task-dialog__footer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .task-dialog__footer .delete-action {
+    width: 100%;
   }
 }
 
