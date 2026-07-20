@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { vi } from 'vitest'
@@ -162,5 +162,35 @@ describe('Board', () => {
     expect(moveHandle).toBeEnabled()
     expect(moveHandle).toHaveAttribute('aria-describedby')
     expect(document.querySelectorAll('[data-drop-target="true"]')).toHaveLength(4)
+  })
+
+  it('keeps an independent task preview mounted for the active drag', async () => {
+    const user = userEvent.setup()
+    render(
+      <Board
+        tasks={[task]}
+        connection="cloud"
+        guestId="guest-1"
+        taskRepository={repository()}
+      />,
+    )
+
+    const moveHandle = screen.getByRole('button', {
+      name: `Move ${task.title}`,
+    })
+    moveHandle.focus()
+    await user.keyboard('[Space]')
+
+    await waitFor(() => {
+      expect(document.querySelector('.task-card--dragging')).toBeInTheDocument()
+    })
+    const overlay = document.querySelector<HTMLElement>(
+      '[data-dnd-overlay="true"]',
+    )
+    expect(overlay).toBeInTheDocument()
+    expect(within(overlay!).getByText(task.title)).toBeInTheDocument()
+    expect(within(overlay!).queryByRole('button')).not.toBeInTheDocument()
+
+    await user.keyboard('[Escape]')
   })
 })

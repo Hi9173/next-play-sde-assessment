@@ -2,6 +2,7 @@ import { GameController, Pulse } from '@phosphor-icons/react'
 import {
   closestCorners,
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
@@ -14,6 +15,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useState } from 'react'
 
 import { TaskDialog } from '../tasks/TaskDialog'
+import { TaskCardPreview } from '../tasks/TaskCard'
 import type { TaskRepository } from '../tasks/taskRepository'
 import { BoardColumn } from './BoardColumn'
 import { BoardHeader } from './BoardHeader'
@@ -81,6 +83,9 @@ export function Board({
     taskRepository ?? disabledTaskRepository,
   )
   const groupedTasks = groupTasksByStatus(board.tasks)
+  const activeTask = activeTaskId
+    ? board.tasks.find((task) => task.id === activeTaskId)
+    : undefined
   const stats = deriveBoardStats(board.tasks, today)
   const guestReference = guestId?.slice(0, 8).toUpperCase()
   const taskTitle = (taskId: string) =>
@@ -215,6 +220,18 @@ export function Board({
               ))}
             </div>
           </div>
+
+          <DragOverlay
+            zIndex={60}
+            dropAnimation={{
+              duration: 180,
+              easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+            }}
+          >
+            {activeTask ? (
+              <TaskCardPreview task={activeTask} today={today} />
+            ) : null}
+          </DragOverlay>
         </DndContext>
 
         <footer className="workspace-footer">

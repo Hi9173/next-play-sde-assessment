@@ -6,7 +6,7 @@ import {
   Warning,
 } from '@phosphor-icons/react'
 import { useSortable } from '@dnd-kit/sortable'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { getDueState } from '../board/boardModel'
 import type { DueState, Task } from '../board/types'
@@ -50,6 +50,76 @@ function formatDueDate(dueDate: string | null): string | null {
   }).format(new Date(`${dueDate}T00:00:00`))
 }
 
+function TaskCardBody({
+  task,
+  today,
+  dragHandle,
+}: {
+  task: Task
+  today: Date
+  dragHandle: ReactNode
+}) {
+  const dueState = getDueState(task, today)
+  const formattedDueDate = formatDueDate(task.dueDate)
+
+  return (
+    <>
+      <div className="task-card__topline">
+        <span className="task-id">{task.id}</span>
+        <span className="discipline-tag">
+          <span className="discipline-tag__signal" aria-hidden="true" />
+          {task.discipline}
+        </span>
+        {dragHandle}
+      </div>
+
+      <div className="task-card__content">
+        <h3>{task.title}</h3>
+        <p>{task.description}</p>
+      </div>
+
+      <footer className="task-card__footer">
+        <span className={`priority priority--${task.priority}`}>
+          <Flag size={14} weight="fill" aria-hidden="true" />
+          {task.priority}
+        </span>
+
+        {dueState !== 'none' && (
+          <span className={`due-state due-state--${dueState}`}>
+            <DueStateIcon state={dueState} />
+            {dueStateLabels[dueState]}
+            {formattedDueDate && dueState !== 'complete'
+              ? ` / ${formattedDueDate}`
+              : ''}
+          </span>
+        )}
+      </footer>
+    </>
+  )
+}
+
+export function TaskCardPreview({ task, today }: { task: Task; today: Date }) {
+  const disciplineClass = task.discipline.toLowerCase()
+
+  return (
+    <article
+      className={`task-card task-card--${disciplineClass} task-card--overlay`}
+      data-dnd-overlay="true"
+      aria-hidden="true"
+    >
+      <TaskCardBody
+        task={task}
+        today={today}
+        dragHandle={
+          <span className="drag-handle drag-handle--preview" aria-hidden="true">
+            <DotsSixVertical size={18} weight="bold" />
+          </span>
+        }
+      />
+    </article>
+  )
+}
+
 export function TaskCard({
   task,
   today,
@@ -57,8 +127,6 @@ export function TaskCard({
   isBusy = false,
   canDrag = false,
 }: TaskCardProps) {
-  const dueState = getDueState(task, today)
-  const formattedDueDate = formatDueDate(task.dueDate)
   const disciplineClass = task.discipline.toLowerCase()
   const {
     attributes,
@@ -93,51 +161,28 @@ export function TaskCard({
         disabled={!onEdit || isBusy}
         onClick={onEdit}
       />
-      <div className="task-card__topline">
-        <span className="task-id">{task.id}</span>
-        <span className="discipline-tag">
-          <span className="discipline-tag__signal" aria-hidden="true" />
-          {task.discipline}
-        </span>
-        <button
-          ref={setActivatorNodeRef}
-          className="drag-handle"
-          type="button"
-          disabled={!canDrag || isBusy}
-          {...attributes}
-          {...listeners}
-          aria-label={`Move ${task.title}`}
-          title={
-            canDrag
-              ? 'Drag, or press Space then use arrow keys'
-              : 'Available on the live board'
-          }
-        >
-          <DotsSixVertical size={18} weight="bold" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="task-card__content">
-        <h3>{task.title}</h3>
-        <p>{task.description}</p>
-      </div>
-
-      <footer className="task-card__footer">
-        <span className={`priority priority--${task.priority}`}>
-          <Flag size={14} weight="fill" aria-hidden="true" />
-          {task.priority}
-        </span>
-
-        {dueState !== 'none' && (
-          <span className={`due-state due-state--${dueState}`}>
-            <DueStateIcon state={dueState} />
-            {dueStateLabels[dueState]}
-            {formattedDueDate && dueState !== 'complete'
-              ? ` / ${formattedDueDate}`
-              : ''}
-          </span>
-        )}
-      </footer>
+      <TaskCardBody
+        task={task}
+        today={today}
+        dragHandle={
+          <button
+            ref={setActivatorNodeRef}
+            className="drag-handle"
+            type="button"
+            disabled={!canDrag || isBusy}
+            {...attributes}
+            {...listeners}
+            aria-label={`Move ${task.title}`}
+            title={
+              canDrag
+                ? 'Drag, or press Space then use arrow keys'
+                : 'Available on the live board'
+            }
+          >
+            <DotsSixVertical size={18} weight="bold" aria-hidden="true" />
+          </button>
+        }
+      />
     </article>
   )
 }
