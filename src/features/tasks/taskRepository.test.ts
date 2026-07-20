@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Database, TaskRow } from '../../lib/supabase/database.types'
+import type { TaskDraft, TaskPlacement } from '../board/types'
 import { createTaskRepository } from './taskRepository'
 
 const taskRow: TaskRow = {
@@ -16,6 +17,43 @@ const taskRow: TaskRow = {
   title: 'Profile hub-world traversal',
   updated_at: '2026-07-19T17:00:00.000Z',
   user_id: 'guest-1',
+}
+
+const taskDraft: TaskDraft = {
+  title: '  Combat tutorial polish  ',
+  description: '  Tighten the encounter prompts.  ',
+  status: 'todo',
+  priority: 'normal',
+  dueDate: '2026-07-28',
+  discipline: 'Design',
+}
+
+interface MutationQueryResult<T> {
+  data: T | null
+  error: { message: string } | null
+}
+
+function createMutationClient<T>(result: MutationQueryResult<T>) {
+  const single = vi.fn().mockResolvedValue(result)
+  const select = vi.fn().mockReturnValue({ single })
+  const eq = vi.fn()
+  const filterChain = { eq, select }
+  eq.mockReturnValue(filterChain)
+  const insert = vi.fn().mockReturnValue({ select })
+  const update = vi.fn().mockReturnValue(filterChain)
+  const remove = vi.fn().mockReturnValue(filterChain)
+  const from = vi.fn().mockReturnValue({ insert, update, delete: remove })
+
+  return {
+    client: { from } as unknown as SupabaseClient<Database>,
+    from,
+    insert,
+    update,
+    remove,
+    eq,
+    select,
+    single,
+  }
 }
 
 function createQueryClient(result: {
@@ -87,4 +125,116 @@ describe('createTaskRepository', () => {
       /unable to load the production board/i,
     )
   })
+
+  it('creates an owner-scoped task and maps the returned row', async () => {
+    const query = createMutationClient({ data: taskRow, error: null })
+
+    await expect(
+      createTaskRepository(query.client).create('guest-1', taskDraft, 2),
+    ).resolves.toMatchObject({
+      id: taskRow.id,
+      title: taskRow.title,
+      status: taskRow.status,
+      position: taskRow.position,
+    })
+
+    expect(query.from).toHaveBeenCalledWith('tasks')
+    expect(query.insert).toHaveBeenCalledWith({
+      title: 'Combat tutorial polish',
+      description: 'Tighten the encounter prompts.',
+      status: 'todo',
+      priority: 'normal',
+      due_date: '2026-07-28',
+      discipline: 'Design',
+      position: 2,
+      user_id: 'guest-1',
+    })
+    expect(query.select).toHaveBeenCalledWith('*')
+    expect(query.single).toHaveBeenCalledOnce()
+  })
+
+  it('updates task fields without allowing ownership changes', async () => {
+    const query = createMutationClient({ data: taskRow, error: null })
+
+    await createTaskRepository(query.client).update(
+      'guest-1',
+      taskRow.id,
+      taskDraft,
+    )
+
+    expect(query.update).toHaveBeenCalledWith({
+      title: 'Combat tutorial polish',
+      description: 'Tighten the encounter prompts.',
+      status: 'todo',
+      priority: 'normal',
+      due_date: '2026-07-28',
+      discipline: 'Design',
+    })
+    expect(query.eq).toHaveBeenNthCalledWith(1, 'id', taskRow.id)
+    expect(query.eq).toHaveBeenNthCalledWith(2, 'user_id', 'guest-1')
+    expect(query.select).toHaveBeenCalledWith('*')
+  })
+
+  it('deletes only the active guest task', async () => {
+    const query = createMutationClient({
+      data: { id: taskRow.id },
+      error: null,
+    })
+
+    await expect(
+      createTaskRepository(query.client).remove('guest-1', taskRow.id),
+    ).resolves.toBeUndefined()
+
+    expect(query.remove).toHaveBeenCalledOnce()
+    expect(query.eq).toHaveBeenNthCalledWith(1, 'id', taskRow.id)
+    expect(query.eq).toHaveBeenNthCalledWith(2, 'user_id', 'guest-1')
+    expect(query.select).toHaveBeenCalledWith('id')
+  })
+
+  it('persists only status and position for changed placements', async () => {
+    const query = createMutationClient({
+      data: { id: taskRow.id },
+      error: null,
+    })
+    const placements: TaskPlacement[] = [
+      { id: taskRow.id, status: 'done', position: 0 },
+    ]
+
+    await createTaskRepository(query.client).persistPlacements(
+      'guest-1',
+      placements,
+    )
+
+    expect(query.update).toHaveBeenCalledWith({ status: 'done', position: 0 })
+    expect(query.eq).toHaveBeenNthCalledWith(1, 'id', taskRow.id)
+    expect(query.eq).toHaveBeenNthCalledWith(2, 'user_id', 'guest-1')
+  })
+
+  it.each([
+    ['create', 'create', /unable to create the task/i],
+    ['update', 'update', /unable to save task changes/i],
+    ['remove', 'delete', /unable to delete the task/i],
+    ['persistPlacements', 'move', /unable to save the task move/i],
+  ] as const)(
+    'surfaces an operation-specific %s failure',
+    async (method, _operation, message) => {
+      const query = createMutationClient({
+        data: null,
+        error: { message: 'network unavailable' },
+      })
+      const repository = createTaskRepository(query.client)
+      const operation =
+        method === 'create'
+          ? repository.create('guest-1', taskDraft, 0)
+          : method === 'update'
+            ? repository.update('guest-1', taskRow.id, taskDraft)
+            : method === 'remove'
+              ? repository.remove('guest-1', taskRow.id)
+              : repository.persistPlacements('guest-1', [
+                  { id: taskRow.id, status: 'done', position: 0 },
+                ])
+
+      await expect(operation).rejects.toThrow(message)
+    },
+  )
 })

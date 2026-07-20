@@ -130,7 +130,7 @@ Commit: `feat: model validated task interactions`
 - Produces: `remove(userId, taskId): Promise<void>`.
 - Produces: `persistPlacements(userId, placements): Promise<void>`.
 
-- [ ] **Step 1: Write failing repository mutation tests**
+- [x] **Step 1: Write failing repository mutation tests**
 
 Cover these exact query contracts:
 
@@ -150,17 +150,17 @@ expect(placementUpdate).toHaveBeenCalledWith({ status: 'done', position: 0 })
 
 Also require operation-specific messages for create, update, delete, and move failures.
 
-- [ ] **Step 2: Run repository tests and verify RED**
+- [x] **Step 2: Run repository tests and verify RED**
 
 Run: `pnpm test src/features/tasks/taskRepository.test.ts`
 
 Expected: FAIL because `TaskRepository` only exposes `list`.
 
-- [ ] **Step 3: Implement create, update, delete, and placement writes**
+- [x] **Step 3: Implement create, update, delete, and placement writes**
 
 Use `.insert(...).select('*').single()` for creation, `.update(...).eq('id', taskId).eq('user_id', userId).select('*').single()` for edits, and `.delete().eq('id', taskId).eq('user_id', userId).select('id').single()` for deletion. Persist only changed `{ status, position }` fields and never mutate `user_id` after creation.
 
-- [ ] **Step 4: Run repository and auth suites and commit**
+- [x] **Step 4: Run repository and auth suites and commit**
 
 Run: `pnpm test src/features/tasks/taskRepository.test.ts src/features/auth src/lib/supabase`
 
