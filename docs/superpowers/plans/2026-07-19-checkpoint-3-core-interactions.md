@@ -36,7 +36,7 @@
 - Produces: `moveTask(tasks, taskId, targetStatus, targetIndex): Task[]`.
 - Produces: `changedPlacements(before, after): TaskPlacement[]`.
 
-- [ ] **Step 1: Write failing validation tests**
+- [x] **Step 1: Write failing validation tests**
 
 ```ts
 it('requires a trimmed title', () => {
@@ -53,13 +53,13 @@ it('accepts optional description and a past due date', () => {
 })
 ```
 
-- [ ] **Step 2: Run validation tests and verify RED**
+- [x] **Step 2: Run validation tests and verify RED**
 
 Run: `pnpm test src/features/tasks/taskValidation.test.ts`
 
 Expected: FAIL because `taskValidation.ts` does not exist.
 
-- [ ] **Step 3: Add the draft contract and minimal validation**
+- [x] **Step 3: Add the draft contract and minimal validation**
 
 ```ts
 export type TaskDraft = Omit<Task, 'id' | 'position'>
@@ -76,7 +76,7 @@ export function validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
 }
 ```
 
-- [ ] **Step 4: Write failing move and changed-placement tests**
+- [x] **Step 4: Write failing move and changed-placement tests**
 
 ```ts
 it('moves a task across lanes and normalizes both lanes', () => {
@@ -97,17 +97,17 @@ it('returns only rows whose persisted placement changed', () => {
 })
 ```
 
-- [ ] **Step 5: Run the board-model tests and verify RED**
+- [x] **Step 5: Run the board-model tests and verify RED**
 
 Run: `pnpm test src/features/board/boardModel.test.ts`
 
 Expected: FAIL because the placement helpers do not exist.
 
-- [ ] **Step 6: Implement deterministic movement**
+- [x] **Step 6: Implement deterministic movement**
 
 Remove the active task, insert it at the clamped target index, normalize the source and destination lane positions to zero-based integers, and preserve the canonical lane ordering when flattening the result. Compare `id`, `status`, and `position` to produce the minimal persistence list.
 
-- [ ] **Step 7: Run focused tests and commit**
+- [x] **Step 7: Run focused tests and commit**
 
 Run: `pnpm test src/features/tasks/taskValidation.test.ts src/features/board/boardModel.test.ts`
 

@@ -15,6 +15,18 @@ export interface Task {
   position: number
 }
 
+export type TaskDraft = Omit<Task, 'id' | 'position'>
+
+export interface TaskPlacement {
+  id: string
+  status: TaskStatus
+  position: number
+}
+
+export type TaskDraftErrors = Partial<
+  Record<'title' | 'description' | 'dueDate', string>
+>
+
 export interface BoardColumnDefinition {
   id: TaskStatus
   title: string

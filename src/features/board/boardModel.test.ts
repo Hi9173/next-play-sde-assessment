@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { deriveBoardStats, getDueState, groupTasksByStatus } from './boardModel'
+import {
+  changedPlacements,
+  deriveBoardStats,
+  getDueState,
+  groupTasksByStatus,
+  moveTask,
+} from './boardModel'
 import type { Task } from './types'
 
 const tasks: Task[] = [
@@ -61,5 +67,69 @@ describe('board model', () => {
       atRisk: 2,
       completionPercent: 33,
     })
+  })
+
+  it('moves a task across lanes and normalizes both lane positions', () => {
+    const source: Task[] = [
+      { ...tasks[0], id: 'todo-a', position: 0 },
+      { ...tasks[0], id: 'todo-b', position: 1 },
+      {
+        ...tasks[1],
+        id: 'review-a',
+        status: 'in_review',
+        position: 0,
+      },
+    ]
+
+    const moved = moveTask(source, 'todo-a', 'in_review', 1)
+    const grouped = groupTasksByStatus(moved)
+
+    expect(grouped.todo.map(({ id, position }) => ({ id, position }))).toEqual([
+      { id: 'todo-b', position: 0 },
+    ])
+    expect(
+      grouped.in_review.map(({ id, position }) => ({ id, position })),
+    ).toEqual([
+      { id: 'review-a', position: 0 },
+      { id: 'todo-a', position: 1 },
+    ])
+    expect(grouped.in_review[1].status).toBe('in_review')
+  })
+
+  it('reorders within a lane and clamps the target index', () => {
+    const source: Task[] = [
+      { ...tasks[0], id: 'todo-a', position: 0 },
+      { ...tasks[0], id: 'todo-b', position: 1 },
+      { ...tasks[0], id: 'todo-c', position: 2 },
+    ]
+
+    const moved = moveTask(source, 'todo-a', 'todo', 99)
+
+    expect(
+      groupTasksByStatus(moved).todo.map(({ id, position }) => ({ id, position })),
+    ).toEqual([
+      { id: 'todo-b', position: 0 },
+      { id: 'todo-c', position: 1 },
+      { id: 'todo-a', position: 2 },
+    ])
+  })
+
+  it('returns only placements that changed', () => {
+    const source: Task[] = [
+      { ...tasks[0], id: 'todo-a', position: 0 },
+      { ...tasks[0], id: 'todo-b', position: 1 },
+      { ...tasks[2], id: 'done-a', position: 0 },
+    ]
+
+    const moved = moveTask(source, 'todo-a', 'done', 1)
+
+    expect(changedPlacements(source, moved)).toEqual([
+      { id: 'todo-b', status: 'todo', position: 0 },
+      { id: 'todo-a', status: 'done', position: 1 },
+    ])
+  })
+
+  it('leaves the board unchanged when the task does not exist', () => {
+    expect(moveTask(tasks, 'missing-task', 'done', 0)).toBe(tasks)
   })
 })
