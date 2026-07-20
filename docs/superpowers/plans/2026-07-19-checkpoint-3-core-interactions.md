@@ -358,28 +358,28 @@ Commit: `feat: add accessible task drag and drop`
 - Consumes: the real anonymous project and publishable key already stored in ignored `.env.local`.
 - Produces: a verified clean guest board after temporary probe cleanup.
 
-- [ ] **Step 1: Run the full local gate**
+- [x] **Step 1: Run the full local gate**
 
 Run: `pnpm test && pnpm typecheck && pnpm lint && pnpm build`
 
 Expected: every command exits zero with no warnings.
 
-- [ ] **Step 2: Verify live CRUD persistence**
+- [x] **Step 2: Verify live CRUD persistence**
 
 In a fresh browser context, create a task with every field, refresh and confirm it remains, edit it and refresh, then delete it and confirm it stays deleted. Capture zero browser console/page errors.
 
-- [ ] **Step 3: Verify live movement and rollback**
+- [x] **Step 3: Verify live movement and rollback**
 
 Create at least three temporary tasks, reorder within one lane, move across all four lanes using pointer input, verify persisted order after refresh, and exercise the keyboard drag handle. In a substituted failure run, confirm the card returns to the exact prior lane/index and the error notice is announced.
 
-- [ ] **Step 4: Verify responsive interaction states**
+- [x] **Step 4: Verify responsive interaction states**
 
 At 1440x1000 and 390x844, confirm no page-level horizontal overflow, 44px touch targets, reachable create/edit/delete controls, visible modal errors, internal lane scrolling, and reduced-motion compatibility. Capture desktop and mobile screenshots.
 
-- [ ] **Step 5: Re-run Supabase advisors and clean probes**
+- [x] **Step 5: Re-run Supabase advisors and clean probes**
 
 Confirm the existing RLS policies and grants are unchanged, document only intentional anonymous-auth advisories, delete all temporary verification rows/users created by this checkpoint, and verify probe counts return to zero.
 
-- [ ] **Step 6: Close the checkpoint and stop**
+- [x] **Step 6: Close the checkpoint and stop**
 
 Mark this plan complete, provide the live local review URL plus evaluation checklist, and do not begin Checkpoint 4 without Justin's approval.

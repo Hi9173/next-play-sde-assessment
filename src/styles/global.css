@@ -877,8 +877,9 @@ a {
   position: relative;
   z-index: 2;
   display: inline-flex;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   align-items: center;
   justify-content: center;
   margin-left: auto;
@@ -1592,13 +1593,6 @@ a {
 
   .task-dialog__footer .delete-action {
     width: 100%;
-  }
-}
-
-@media (pointer: coarse) {
-  .drag-handle {
-    width: 44px;
-    height: 44px;
   }
 }
 
