@@ -156,10 +156,11 @@ supabase/migrations/   schema, privileges, indexes, and RLS policies
 
 ## Deployment
 
-Cloudflare Pages can deploy the Vite output directly from the repository root.
+Cloudflare Workers Builds can deploy the Vite output directly from the repository root.
 
 - Build command: `pnpm build`
-- Publish directory: `dist`
+- Deploy command: `pnpm exec wrangler deploy`
+- Static asset directory: `dist`
 - Production branch: `main`
 - Required environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
 
