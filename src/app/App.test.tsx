@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,7 +14,11 @@ describe('App', () => {
     render(
       <App
         loadBoard={() =>
-          Promise.resolve({ userId: 'guest-1', tasks: fixtureTasks })
+          Promise.resolve({
+            userId: 'guest-1',
+            tasks: fixtureTasks,
+            labels: [],
+          })
         }
       />,
     )
@@ -23,19 +27,17 @@ describe('App', () => {
       screen.getByRole('status', { name: /synchronizing production board/i }),
     ).toBeInTheDocument()
 
-    const board = await screen.findByLabelText(/launch readiness task board/i)
-
     expect(
-      within(board).getByRole('region', { name: /^to do/i }),
+      await screen.findByRole('region', { name: /^to do/i }),
     ).toBeInTheDocument()
     expect(
-      within(board).getByRole('region', { name: /^in progress/i }),
+      screen.getByRole('region', { name: /^in progress/i }),
     ).toBeInTheDocument()
     expect(
-      within(board).getByRole('region', { name: /^in review/i }),
+      screen.getByRole('region', { name: /^in review/i }),
     ).toBeInTheDocument()
     expect(
-      within(board).getByRole('region', { name: /^done/i }),
+      screen.getByRole('region', { name: /^done/i }),
     ).toBeInTheDocument()
     expect(screen.getByText(/guest session/i)).toBeInTheDocument()
     expect(screen.getByText(/cloud sync/i)).toBeInTheDocument()
@@ -68,7 +70,7 @@ describe('App', () => {
     const loadBoard = vi
       .fn()
       .mockRejectedValueOnce(new Error('network unavailable'))
-      .mockResolvedValueOnce({ userId: 'guest-2', tasks: [] })
+      .mockResolvedValueOnce({ userId: 'guest-2', tasks: [], labels: [] })
 
     render(<App loadBoard={loadBoard} />)
 

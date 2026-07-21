@@ -23,6 +23,24 @@ export class SupabaseConfigurationError extends Error {
 
 let cachedClient: SupabaseClient<Database> | undefined
 
+function isLegacyServiceRoleKey(key: string): boolean {
+  const payload = key.split('.')[1]
+  if (!payload) {
+    return false
+  }
+
+  try {
+    const base64 = payload
+      .replace(/-/g, '+')
+      .replace(/_/g, '/')
+      .padEnd(Math.ceil(payload.length / 4) * 4, '=')
+    const claims = JSON.parse(atob(base64)) as { role?: unknown }
+    return claims.role === 'service_role'
+  } catch {
+    return false
+  }
+}
+
 export function readSupabaseConfig(
   environment: SupabaseEnvironment,
 ): SupabaseConfig | null {
@@ -34,7 +52,10 @@ export function readSupabaseConfig(
     return null
   }
 
-  if (publishableKey.startsWith('sb_secret_')) {
+  if (
+    publishableKey.startsWith('sb_secret_') ||
+    isLegacyServiceRoleKey(publishableKey)
+  ) {
     throw new Error('A Supabase secret key cannot be used in the browser.')
   }
 

@@ -4,9 +4,44 @@ import type {
   DueState,
   Task,
   TaskPlacement,
+  TaskPriorityFilter,
+  TaskRanking,
   TaskStatus,
   TasksByStatus,
 } from './types'
+
+export function filterTasks(
+  tasks: Task[],
+  query: string,
+  priority: TaskPriorityFilter = 'all',
+  selectedLabelIds: ReadonlySet<string> = new Set(),
+): Task[] {
+  const normalizedQuery = query.trim().toLowerCase()
+
+  return tasks.filter((task) => {
+    if (priority !== 'all' && task.priority !== priority) {
+      return false
+    }
+
+    if (
+      selectedLabelIds.size > 0 &&
+      !(task.labelIds ?? []).some((labelId) => selectedLabelIds.has(labelId))
+    ) {
+      return false
+    }
+
+    if (!normalizedQuery) {
+      return true
+    }
+
+    return [
+      task.id,
+      task.title,
+      task.description,
+      task.priority,
+    ].some((value) => value.toLowerCase().includes(normalizedQuery))
+  })
+}
 
 export const BOARD_COLUMNS: BoardColumnDefinition[] = [
   {
@@ -35,7 +70,34 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
   },
 ]
 
-export function groupTasksByStatus(tasks: Task[]): TasksByStatus {
+const priorityWeight = {
+  low: 1,
+  normal: 2,
+  high: 3,
+} as const
+
+function compareTasks(left: Task, right: Task, ranking: TaskRanking): number {
+  if (ranking === 'due_date') {
+    if (!left.dueDate && right.dueDate) return 1
+    if (left.dueDate && !right.dueDate) return -1
+
+    const dueDateOrder = (left.dueDate ?? '').localeCompare(right.dueDate ?? '')
+    return dueDateOrder || left.position - right.position
+  }
+
+  if (ranking === 'priority') {
+    const priorityOrder =
+      priorityWeight[right.priority] - priorityWeight[left.priority]
+    return priorityOrder || left.position - right.position
+  }
+
+  return left.position - right.position
+}
+
+export function groupTasksByStatus(
+  tasks: Task[],
+  ranking: TaskRanking = 'manual',
+): TasksByStatus {
   const grouped: TasksByStatus = {
     todo: [],
     in_progress: [],
@@ -48,7 +110,9 @@ export function groupTasksByStatus(tasks: Task[]): TasksByStatus {
   }
 
   for (const column of BOARD_COLUMNS) {
-    grouped[column.id].sort((left, right) => left.position - right.position)
+    grouped[column.id].sort((left, right) =>
+      compareTasks(left, right, ranking),
+    )
   }
 
   return grouped

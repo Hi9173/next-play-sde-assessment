@@ -7,13 +7,13 @@ export function LoadingBoard() {
   return (
     <div className="app-shell">
       <header className="utility-bar">
-        <a className="brand-lockup" href="#board" aria-label="Stageboard home">
+        <a className="brand-lockup" href="#board" aria-label="Task Board home">
           <span className="brand-mark" aria-hidden="true">
             <GameController size={21} weight="fill" />
           </span>
           <span className="brand-name">NEXT PLAY</span>
           <span className="brand-divider">/</span>
-          <span className="brand-product">STAGEBOARD</span>
+          <span className="brand-product">TASK BOARD</span>
         </a>
 
         <div className="system-status system-status--syncing">
@@ -28,9 +28,8 @@ export function LoadingBoard() {
           role="status"
           aria-label="Synchronizing production board"
         >
-          <div>
-            <span className="eyebrow">NEON RIFT / RC-04</span>
-            <h1>Preparing the stage</h1>
+          <div className="loading-intro__copy">
+            <h1>Production Board</h1>
             <p>Synchronizing production tickets and release telemetry.</p>
           </div>
           <span className="loading-indicator" aria-hidden="true">

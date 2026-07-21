@@ -13,13 +13,13 @@ export function ErrorBoard({ error, onRetry }: ErrorBoardProps) {
   return (
     <div className="app-shell">
       <header className="utility-bar">
-        <a className="brand-lockup" href="#sync-error" aria-label="Stageboard home">
+        <a className="brand-lockup" href="#sync-error" aria-label="Task Board home">
           <span className="brand-mark" aria-hidden="true">
             <GameController size={21} weight="fill" />
           </span>
           <span className="brand-name">NEXT PLAY</span>
           <span className="brand-divider">/</span>
-          <span className="brand-product">STAGEBOARD</span>
+          <span className="brand-product">TASK BOARD</span>
         </a>
 
         <div className="system-status system-status--error">

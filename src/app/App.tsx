@@ -4,6 +4,11 @@ import { Board } from '../features/board/Board'
 import { LoadingBoard } from '../features/board/LoadingBoard'
 import type { Task } from '../features/board/types'
 import {
+  liveLabelRepository,
+  type LabelRepository,
+} from '../features/labels/labelRepository'
+import type { Label } from '../features/labels/types'
+import {
   liveTaskRepository,
   type TaskRepository,
 } from '../features/tasks/taskRepository'
@@ -16,11 +21,12 @@ import {
 interface AppProps {
   loadBoard?: () => Promise<TaskBoardLoadResult>
   taskRepository?: TaskRepository
+  labelRepository?: LabelRepository
 }
 
 type StartupState =
   | { status: 'loading' }
-  | { status: 'ready'; tasks: Task[]; userId: string }
+  | { status: 'ready'; tasks: Task[]; labels: Label[]; userId: string }
   | { status: 'error'; error: Error }
 
 function normalizeError(error: unknown): Error {
@@ -29,7 +35,11 @@ function normalizeError(error: unknown): Error {
     : new Error('An unexpected synchronization error occurred.')
 }
 
-function LiveApp({ loadBoard, taskRepository }: Required<AppProps>) {
+function LiveApp({
+  loadBoard,
+  taskRepository,
+  labelRepository,
+}: Required<AppProps>) {
   const [attempt, setAttempt] = useState(0)
   const [startup, setStartup] = useState<StartupState>({ status: 'loading' })
 
@@ -37,9 +47,9 @@ function LiveApp({ loadBoard, taskRepository }: Required<AppProps>) {
     let isCurrentAttempt = true
 
     loadBoard().then(
-      ({ tasks, userId }) => {
+      ({ tasks, labels, userId }) => {
         if (isCurrentAttempt) {
-          setStartup({ status: 'ready', tasks, userId })
+          setStartup({ status: 'ready', tasks, labels, userId })
         }
       },
       (error: unknown) => {
@@ -58,9 +68,11 @@ function LiveApp({ loadBoard, taskRepository }: Required<AppProps>) {
     return (
       <Board
         tasks={startup.tasks}
+        labels={startup.labels}
         connection="cloud"
         guestId={startup.userId}
         taskRepository={taskRepository}
+        labelRepository={labelRepository}
       />
     )
   }
@@ -83,6 +95,7 @@ function LiveApp({ loadBoard, taskRepository }: Required<AppProps>) {
 export function App({
   loadBoard = loadLiveTaskBoard,
   taskRepository = liveTaskRepository,
+  labelRepository = liveLabelRepository,
 }: AppProps) {
   const previewState = new URLSearchParams(window.location.search).get('state')
 
@@ -94,5 +107,11 @@ export function App({
     return <Board tasks={[]} />
   }
 
-  return <LiveApp loadBoard={loadBoard} taskRepository={taskRepository} />
+  return (
+    <LiveApp
+      loadBoard={loadBoard}
+      taskRepository={taskRepository}
+      labelRepository={labelRepository}
+    />
+  )
 }

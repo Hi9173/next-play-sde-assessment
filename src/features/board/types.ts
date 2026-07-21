@@ -2,7 +2,9 @@ export type TaskStatus = 'todo' | 'in_progress' | 'in_review' | 'done'
 
 export type TaskPriority = 'low' | 'normal' | 'high'
 
-export type TaskDiscipline = 'Art' | 'Audio' | 'Design' | 'Engineering' | 'QA'
+export type TaskPriorityFilter = 'all' | TaskPriority
+
+export type TaskRanking = 'manual' | 'due_date' | 'priority'
 
 export interface Task {
   id: string
@@ -11,8 +13,8 @@ export interface Task {
   status: TaskStatus
   priority: TaskPriority
   dueDate: string | null
-  discipline: TaskDiscipline
   position: number
+  labelIds?: string[]
 }
 
 export type TaskDraft = Omit<Task, 'id' | 'position'>

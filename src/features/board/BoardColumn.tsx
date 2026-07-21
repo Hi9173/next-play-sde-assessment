@@ -7,6 +7,7 @@ import {
 import type { CSSProperties } from 'react'
 
 import { TaskCard } from '../tasks/TaskCard'
+import type { Label } from '../labels/types'
 import type { BoardColumnDefinition, Task } from './types'
 
 interface BoardColumnProps {
@@ -19,6 +20,7 @@ interface BoardColumnProps {
   isBusy?: boolean
   canDrop?: boolean
   canDrag?: boolean
+  labels?: Label[]
 }
 
 export function BoardColumn({
@@ -31,6 +33,7 @@ export function BoardColumn({
   isBusy = false,
   canDrop = false,
   canDrag = false,
+  labels = [],
 }: BoardColumnProps) {
   const headingId = `column-${column.id}`
   const { isOver, setNodeRef } = useDroppable({
@@ -77,6 +80,9 @@ export function BoardColumn({
                 onEdit={onEdit ? () => onEdit(task) : undefined}
                 isBusy={isBusy}
                 canDrag={canDrag}
+                labels={labels.filter((label) =>
+                  (task.labelIds ?? []).includes(label.id),
+                )}
               />
             ))
           ) : (
@@ -85,7 +91,7 @@ export function BoardColumn({
                 <CaretRight size={19} weight="bold" />
               </span>
               <div>
-                <strong>Clear lane</strong>
+                <strong>Clear Lane</strong>
                 <span>No tasks in this stage</span>
               </div>
             </div>

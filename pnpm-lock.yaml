@@ -15,71 +15,71 @@ importers:
         specifier: 10.0.0
         version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react@19.2.7)
       '@fontsource-variable/jetbrains-mono':
-        specifier: latest
+        specifier: 5.2.8
         version: 5.2.8
       '@fontsource-variable/space-grotesk':
-        specifier: latest
+        specifier: 5.2.10
         version: 5.2.10
       '@phosphor-icons/react':
-        specifier: latest
+        specifier: 2.1.10
         version: 2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@supabase/supabase-js':
-        specifier: ^2.110.7
+        specifier: 2.110.7
         version: 2.110.7
       react:
-        specifier: latest
+        specifier: 19.2.7
         version: 19.2.7
       react-dom:
-        specifier: latest
+        specifier: 19.2.7
         version: 19.2.7(react@19.2.7)
     devDependencies:
       '@eslint/js':
-        specifier: latest
+        specifier: 10.0.1
         version: 10.0.1(eslint@10.7.0)
       '@testing-library/jest-dom':
-        specifier: latest
+        specifier: 6.9.1
         version: 6.9.1
       '@testing-library/react':
-        specifier: latest
+        specifier: 16.3.2
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@testing-library/user-event':
-        specifier: latest
+        specifier: 14.6.1
         version: 14.6.1(@testing-library/dom@10.4.1)
       '@types/react':
-        specifier: latest
+        specifier: 19.2.17
         version: 19.2.17
       '@types/react-dom':
-        specifier: latest
+        specifier: 19.2.3
         version: 19.2.3(@types/react@19.2.17)
       '@vitejs/plugin-react':
-        specifier: latest
+        specifier: 6.0.3
         version: 6.0.3(vite@8.1.5)
       eslint:
-        specifier: latest
+        specifier: 10.7.0
         version: 10.7.0
       eslint-plugin-react-hooks:
-        specifier: latest
+        specifier: 7.1.1
         version: 7.1.1(eslint@10.7.0)
       eslint-plugin-react-refresh:
-        specifier: latest
+        specifier: 0.5.3
         version: 0.5.3(eslint@10.7.0)
       globals:
-        specifier: latest
+        specifier: 17.7.0
         version: 17.7.0
       jsdom:
-        specifier: latest
+        specifier: 29.1.1
         version: 29.1.1
       typescript:
         specifier: 5.9.3
         version: 5.9.3
       typescript-eslint:
-        specifier: latest
+        specifier: 8.64.0
         version: 8.64.0(eslint@10.7.0)(typescript@5.9.3)
       vite:
-        specifier: latest
+        specifier: 8.1.5
         version: 8.1.5
       vitest:
-        specifier: latest
+        specifier: 4.1.10
         version: 4.1.10(jsdom@29.1.1)(vite@8.1.5)
 
 packages:

@@ -13,7 +13,7 @@ const initialTasks: Task[] = [
     status: 'todo',
     priority: 'high',
     dueDate: '2026-07-22',
-    discipline: 'Design',
+    labelIds: [],
     position: 0,
   },
   {
@@ -23,7 +23,7 @@ const initialTasks: Task[] = [
     status: 'in_review',
     priority: 'normal',
     dueDate: null,
-    discipline: 'Art',
+    labelIds: [],
     position: 0,
   },
 ]
@@ -34,7 +34,7 @@ const draft: TaskDraft = {
   status: 'todo',
   priority: 'normal',
   dueDate: null,
-  discipline: 'Design',
+  labelIds: [],
 }
 
 function deferred<T>() {
@@ -206,5 +206,27 @@ describe('useTaskBoard', () => {
 
     expect(taskRepository.persistPlacements).not.toHaveBeenCalled()
     expect(result.current.tasks).toEqual(initialTasks)
+  })
+
+  it('removes a deleted label from every local task without writing tasks', () => {
+    const taskRepository = repository()
+    const tasksWithLabels: Task[] = [
+      { ...initialTasks[0], labelIds: ['label-delete', 'label-keep'] },
+      { ...initialTasks[1], labelIds: ['label-delete'] },
+    ]
+    const { result } = renderHook(() =>
+      useTaskBoard(tasksWithLabels, 'guest-1', taskRepository),
+    )
+
+    act(() => {
+      result.current.removeLabelFromTasks('label-delete')
+    })
+
+    expect(result.current.tasks).toEqual([
+      { ...tasksWithLabels[0], labelIds: ['label-keep'] },
+      { ...tasksWithLabels[1], labelIds: [] },
+    ])
+    expect(taskRepository.update).not.toHaveBeenCalled()
+    expect(taskRepository.persistPlacements).not.toHaveBeenCalled()
   })
 })
