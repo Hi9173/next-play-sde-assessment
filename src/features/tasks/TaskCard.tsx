@@ -10,6 +10,8 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import { getDueState } from '../board/boardModel'
 import type { DueState, Task } from '../board/types'
+import { LabelChip } from '../labels/LabelChip'
+import type { Label } from '../labels/types'
 
 interface TaskCardProps {
   task: Task
@@ -17,6 +19,7 @@ interface TaskCardProps {
   onEdit?: () => void
   isBusy?: boolean
   canDrag?: boolean
+  labels?: Label[]
 }
 
 const dueStateLabels: Record<DueState, string> = {
@@ -50,33 +53,45 @@ function formatDueDate(dueDate: string | null): string | null {
   }).format(new Date(`${dueDate}T00:00:00`))
 }
 
+function labelAccentClass(labels: Label[]): string {
+  return labels[0] ? ` task-card--label-${labels[0].color}` : ''
+}
+
 function TaskCardBody({
   task,
   today,
   dragHandle,
+  labels,
 }: {
   task: Task
   today: Date
   dragHandle: ReactNode
+  labels: Label[]
 }) {
   const dueState = getDueState(task, today)
   const formattedDueDate = formatDueDate(task.dueDate)
 
   return (
     <>
-      <div className="task-card__topline">
-        <span className="task-id">{task.id}</span>
-        <span className="discipline-tag">
-          <span className="discipline-tag__signal" aria-hidden="true" />
-          {task.discipline}
-        </span>
-        {dragHandle}
-      </div>
+      {dragHandle}
 
       <div className="task-card__content">
         <h3>{task.title}</h3>
         <p>{task.description}</p>
       </div>
+
+      {labels.length > 0 && (
+        <div className="task-card__labels" aria-label="Task labels">
+          {labels.slice(0, 3).map((label) => (
+            <LabelChip key={label.id} label={label} compact />
+          ))}
+          {labels.length > 3 && (
+            <span className="label-chip label-chip--overflow">
+              +{labels.length - 3}
+            </span>
+          )}
+        </div>
+      )}
 
       <footer className="task-card__footer">
         <span className={`priority priority--${task.priority}`}>
@@ -98,18 +113,25 @@ function TaskCardBody({
   )
 }
 
-export function TaskCardPreview({ task, today }: { task: Task; today: Date }) {
-  const disciplineClass = task.discipline.toLowerCase()
-
+export function TaskCardPreview({
+  task,
+  today,
+  labels = [],
+}: {
+  task: Task
+  today: Date
+  labels?: Label[]
+}) {
   return (
     <article
-      className={`task-card task-card--${disciplineClass} task-card--overlay`}
+      className={`task-card${labelAccentClass(labels)} task-card--overlay`}
       data-dnd-overlay="true"
       aria-hidden="true"
     >
       <TaskCardBody
         task={task}
         today={today}
+        labels={labels}
         dragHandle={
           <span className="drag-handle drag-handle--preview" aria-hidden="true">
             <DotsSixVertical size={18} weight="bold" />
@@ -126,8 +148,8 @@ export function TaskCard({
   onEdit,
   isBusy = false,
   canDrag = false,
+  labels = [],
 }: TaskCardProps) {
-  const disciplineClass = task.discipline.toLowerCase()
   const {
     attributes,
     isDragging,
@@ -151,7 +173,7 @@ export function TaskCard({
   return (
     <article
       ref={setNodeRef}
-      className={`task-card task-card--${disciplineClass}${isDragging ? ' task-card--dragging' : ''}`}
+      className={`task-card${labelAccentClass(labels)}${isDragging ? ' task-card--dragging' : ''}`}
       style={style}
     >
       <button
@@ -164,6 +186,7 @@ export function TaskCard({
       <TaskCardBody
         task={task}
         today={today}
+        labels={labels}
         dragHandle={
           <button
             ref={setActivatorNodeRef}

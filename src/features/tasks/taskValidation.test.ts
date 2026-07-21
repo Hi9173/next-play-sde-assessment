@@ -10,7 +10,7 @@ function validDraft(overrides: Partial<TaskDraft> = {}): TaskDraft {
     status: 'todo',
     priority: 'normal',
     dueDate: null,
-    discipline: 'Design',
+    labelIds: [],
     ...overrides,
   }
 }

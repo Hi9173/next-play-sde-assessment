@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   changedPlacements,
   deriveBoardStats,
+  filterTasks,
   getDueState,
   groupTasksByStatus,
   moveTask,
@@ -17,8 +18,8 @@ const tasks: Task[] = [
     status: 'todo',
     priority: 'high',
     dueDate: '2026-07-18',
-    discipline: 'QA',
     position: 0,
+    labelIds: ['label-qa'],
   },
   {
     id: '2',
@@ -27,8 +28,8 @@ const tasks: Task[] = [
     status: 'in_progress',
     priority: 'normal',
     dueDate: '2026-07-20',
-    discipline: 'Design',
     position: 0,
+    labelIds: ['label-design'],
   },
   {
     id: '3',
@@ -37,12 +38,35 @@ const tasks: Task[] = [
     status: 'done',
     priority: 'low',
     dueDate: '2026-07-10',
-    discipline: 'Audio',
     position: 0,
+    labelIds: ['label-audio'],
   },
 ]
 
 describe('board model', () => {
+  it('matches any selected label and no longer searches discipline', () => {
+    expect(
+      filterTasks(
+        tasks,
+        '',
+        'all',
+        new Set(['label-qa', 'label-design']),
+      ).map((task) => task.id),
+    ).toEqual(['1', '2'])
+    expect(filterTasks(tasks, 'QA')).toEqual([])
+  })
+
+  it('combines search, priority, and label filters with AND semantics', () => {
+    expect(
+      filterTasks(tasks, 'late', 'high', new Set(['label-qa'])).map(
+        ({ id }) => id,
+      ),
+    ).toEqual(['1'])
+    expect(
+      filterTasks(tasks, 'soon', 'high', new Set(['label-design'])),
+    ).toEqual([])
+  })
+
   it('groups every task into its workflow status', () => {
     const grouped = groupTasksByStatus(tasks)
 
@@ -50,6 +74,44 @@ describe('board model', () => {
     expect(grouped.in_progress.map((task) => task.id)).toEqual(['2'])
     expect(grouped.in_review).toEqual([])
     expect(grouped.done.map((task) => task.id)).toEqual(['3'])
+  })
+
+  it('ranks each lane manually, by due date, or by priority', () => {
+    const source: Task[] = [
+      {
+        ...tasks[0],
+        id: 'normal-later',
+        priority: 'normal',
+        dueDate: '2026-07-25',
+        position: 2,
+      },
+      {
+        ...tasks[0],
+        id: 'high-no-date',
+        priority: 'high',
+        dueDate: null,
+        position: 0,
+      },
+      {
+        ...tasks[0],
+        id: 'low-earlier',
+        priority: 'low',
+        dueDate: '2026-07-22',
+        position: 1,
+      },
+    ]
+
+    expect(groupTasksByStatus(source, 'manual').todo.map(({ id }) => id)).toEqual([
+      'high-no-date',
+      'low-earlier',
+      'normal-later',
+    ])
+    expect(
+      groupTasksByStatus(source, 'due_date').todo.map(({ id }) => id),
+    ).toEqual(['low-earlier', 'normal-later', 'high-no-date'])
+    expect(
+      groupTasksByStatus(source, 'priority').todo.map(({ id }) => id),
+    ).toEqual(['high-no-date', 'normal-later', 'low-earlier'])
   })
 
   it('treats completed work as complete even when its due date passed', () => {

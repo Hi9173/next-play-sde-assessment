@@ -11,17 +11,20 @@ import {
 import { BOARD_COLUMNS } from '../board/boardModel'
 import type {
   Task,
-  TaskDiscipline,
   TaskDraft,
   TaskDraftErrors,
   TaskPriority,
   TaskStatus,
 } from '../board/types'
+import { LabelPicker } from '../labels/LabelPicker'
+import type { Label } from '../labels/types'
+import { usePageScrollLock } from '../../lib/usePageScrollLock'
 import { validateTaskDraft } from './taskValidation'
 
 interface BaseTaskDialogProps {
   onSubmit(draft: TaskDraft): Promise<unknown>
   onClose(): void
+  labels?: Label[]
 }
 
 type TaskDialogProps =
@@ -38,14 +41,6 @@ type TaskDialogProps =
       onDelete(): Promise<unknown>
     })
 
-const disciplines: TaskDiscipline[] = [
-  'Art',
-  'Audio',
-  'Design',
-  'Engineering',
-  'QA',
-]
-
 const priorities: Array<{ value: TaskPriority; label: string }> = [
   { value: 'low', label: 'Low' },
   { value: 'normal', label: 'Normal' },
@@ -60,7 +55,7 @@ function createDraft(props: TaskDialogProps): TaskDraft {
       status: props.task.status,
       priority: props.task.priority,
       dueDate: props.task.dueDate,
-      discipline: props.task.discipline,
+      labelIds: props.task.labelIds ?? [],
     }
   }
 
@@ -70,7 +65,7 @@ function createDraft(props: TaskDialogProps): TaskDraft {
     status: props.initialStatus,
     priority: 'normal',
     dueDate: null,
-    discipline: 'Engineering',
+    labelIds: [],
   }
 }
 
@@ -90,11 +85,13 @@ function errorMessage(error: unknown): string {
 }
 
 export function TaskDialog(props: TaskDialogProps) {
+  usePageScrollLock()
+
+  const labels = props.labels ?? []
   const titleId = useId()
   const descriptionId = useId()
   const statusId = useId()
   const priorityId = useId()
-  const disciplineId = useId()
   const dueDateId = useId()
   const dialogTitleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -324,26 +321,6 @@ export function TaskDialog(props: TaskDialogProps) {
             </div>
 
             <div className="task-field">
-              <label htmlFor={disciplineId}>Discipline</label>
-              <select
-                id={disciplineId}
-                value={draft.discipline}
-                onChange={(event) =>
-                  updateDraft(
-                    'discipline',
-                    event.target.value as TaskDiscipline,
-                  )
-                }
-              >
-                {disciplines.map((discipline) => (
-                  <option key={discipline} value={discipline}>
-                    {discipline}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="task-field">
               <label htmlFor={dueDateId}>Due date</label>
               <input
                 id={dueDateId}
@@ -363,6 +340,16 @@ export function TaskDialog(props: TaskDialogProps) {
                 </span>
               )}
             </div>
+          </div>
+
+          <div className="task-field task-field--full">
+            <span className="task-field__label">Labels</span>
+            <LabelPicker
+              labels={labels}
+              selectedIds={draft.labelIds ?? []}
+              disabled={isBusy}
+              onChange={(labelIds) => updateDraft('labelIds', labelIds)}
+            />
           </div>
 
           {isConfirmingDelete && (

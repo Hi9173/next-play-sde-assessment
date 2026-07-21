@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { vi } from 'vitest'
 
 import type { TaskRepository } from '../tasks/taskRepository'
+import type { Label } from '../labels/types'
 import { Board } from './Board'
 import type { Task, TaskDraft } from './types'
 
@@ -14,9 +15,34 @@ const task: Task = {
   status: 'todo',
   priority: 'high',
   dueDate: '2026-07-22',
-  discipline: 'Design',
+  labelIds: [],
   position: 0,
 }
+
+const labels: Label[] = [
+  { id: 'label-gameplay', name: 'Gameplay', color: 'cyan' },
+  { id: 'label-blocked', name: 'Blocked', color: 'red' },
+]
+
+const filterTasks: Task[] = [
+  { ...task, id: 'task-a', title: 'Tune boss transition', labelIds: ['label-gameplay'], position: 0 },
+  {
+    ...task,
+    id: 'task-b',
+    title: 'Mix dialogue pass',
+    priority: 'normal',
+    labelIds: ['label-blocked'],
+    position: 1,
+  },
+  {
+    ...task,
+    id: 'task-c',
+    title: 'Check save migration',
+    priority: 'low',
+    labelIds: ['label-gameplay', 'label-blocked'],
+    position: 2,
+  },
+]
 
 function repository(overrides: Partial<TaskRepository> = {}): TaskRepository {
   return {
@@ -46,6 +72,79 @@ describe('Board', () => {
     render(<Board tasks={[]} today={new Date('2026-07-19T12:00:00')} />)
 
     expect(screen.getAllByText(/clear lane/i)).toHaveLength(4)
+  })
+
+  it('combines label OR filtering with priority and search, then clears all filters', async () => {
+    const user = userEvent.setup()
+    render(<Board tasks={filterTasks} labels={labels} />)
+
+    const gameplayFilter = screen.getByRole('button', { name: 'Gameplay' })
+    const blockedFilter = screen.getByRole('button', { name: 'Blocked' })
+    const normalFilter = screen.getByRole('button', { name: 'Normal' })
+    const clearFilters = screen.getByRole('button', { name: /clear filters/i })
+
+    expect(clearFilters).toBeDisabled()
+    await user.click(gameplayFilter)
+    expect(screen.getByRole('heading', { name: 'Tune boss transition' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Check save migration' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Mix dialogue pass' })).not.toBeInTheDocument()
+
+    await user.click(blockedFilter)
+    expect(screen.getByRole('heading', { name: 'Mix dialogue pass' })).toBeInTheDocument()
+
+    await user.click(normalFilter)
+    expect(screen.getByRole('heading', { name: 'Mix dialogue pass' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Tune boss transition' })).not.toBeInTheDocument()
+
+    await user.type(screen.getByRole('searchbox', { name: /search tasks/i }), 'save')
+    expect(screen.queryByRole('heading', { name: 'Mix dialogue pass' })).not.toBeInTheDocument()
+    expect(document.querySelector('.filter-toolbar__summary')).toHaveTextContent(
+      'Showing 0 of 3 tasks',
+    )
+
+    await user.click(clearFilters)
+    expect(screen.getByRole('searchbox', { name: /search tasks/i })).toHaveValue('')
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3)
+    expect(clearFilters).toBeDisabled()
+  })
+
+  it('reorders the visible lane by due date or priority without mutating tasks', async () => {
+    const user = userEvent.setup()
+    const rankedTasks: Task[] = [
+      { ...task, id: 'later-normal', title: 'Later normal', priority: 'normal', dueDate: '2026-07-28', position: 2 },
+      { ...task, id: 'no-date-high', title: 'No date high', priority: 'high', dueDate: null, position: 0 },
+      { ...task, id: 'earlier-low', title: 'Earlier low', priority: 'low', dueDate: '2026-07-23', position: 1 },
+    ]
+    render(<Board tasks={rankedTasks} />)
+    const todoLane = screen.getByRole('region', { name: /^to do/i })
+    const titles = () =>
+      within(todoLane).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /rank tasks by/i }),
+      'due_date',
+    )
+    expect(titles()).toEqual(['Earlier low', 'Later normal', 'No date high'])
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /rank tasks by/i }),
+      'priority',
+    )
+    expect(titles()).toEqual(['No date high', 'Later normal', 'Earlier low'])
+  })
+
+  it('uses friendly guest workspace copy instead of exposing the guest id', () => {
+    render(
+      <Board
+        tasks={[]}
+        connection="cloud"
+        guestId="c2491853-private-id"
+        taskRepository={repository()}
+      />,
+    )
+
+    expect(screen.getByText('PERSONAL GUEST WORKSPACE')).toBeInTheDocument()
+    expect(screen.queryByText(/c2491853/i)).not.toBeInTheDocument()
   })
 
   it('creates a task from the primary action and updates the summary', async () => {

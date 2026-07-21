@@ -32,4 +32,14 @@ describe('readSupabaseConfig', () => {
       }),
     ).toThrow(/secret key/i)
   })
+
+  it('rejects a legacy service-role JWT from browser configuration', () => {
+    expect(() =>
+      readSupabaseConfig({
+        VITE_SUPABASE_URL: 'https://example.supabase.co',
+        VITE_SUPABASE_PUBLISHABLE_KEY:
+          'header.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature',
+      }),
+    ).toThrow(/secret key/i)
+  })
 })

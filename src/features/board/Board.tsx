@@ -12,8 +12,12 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
+import { LabelManagerDialog } from '../labels/LabelManagerDialog'
+import type { LabelRepository } from '../labels/labelRepository'
+import type { Label } from '../labels/types'
+import { useLabels } from '../labels/useLabels'
 import { TaskDialog } from '../tasks/TaskDialog'
 import { TaskCardPreview } from '../tasks/TaskCard'
 import type { TaskRepository } from '../tasks/taskRepository'
@@ -23,17 +27,39 @@ import { OperationNotice } from './OperationNotice'
 import {
   BOARD_COLUMNS,
   deriveBoardStats,
+  filterTasks,
+  getDueState,
   groupTasksByStatus,
 } from './boardModel'
-import type { Task, TaskStatus } from './types'
+import type {
+  Task,
+  TaskPriorityFilter,
+  TaskRanking,
+  TaskStatus,
+} from './types'
 import { useTaskBoard } from './useTaskBoard'
 
 interface BoardProps {
   tasks: Task[]
+  labels?: Label[]
   today?: Date
   connection?: 'preview' | 'cloud'
   guestId?: string
   taskRepository?: TaskRepository
+  labelRepository?: LabelRepository
+}
+
+const disabledLabelRepository: LabelRepository = {
+  list: async () => [],
+  create: async () => {
+    throw new Error('Label creation is unavailable in preview mode.')
+  },
+  update: async () => {
+    throw new Error('Label editing is unavailable in preview mode.')
+  },
+  remove: async () => {
+    throw new Error('Label deletion is unavailable in preview mode.')
+  },
 }
 
 const disabledTaskRepository: TaskRepository = {
@@ -59,13 +85,23 @@ type DialogState =
 
 export function Board({
   tasks,
+  labels: initialLabels = [],
   today = new Date(),
   connection = 'preview',
   guestId,
   taskRepository,
+  labelRepository,
 }: BoardProps) {
   const [dialog, setDialog] = useState<DialogState>(null)
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
+  const [ranking, setRanking] = useState<TaskRanking>('manual')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [priorityFilter, setPriorityFilter] =
+    useState<TaskPriorityFilter>('all')
+  const [selectedLabelIds, setSelectedLabelIds] = useState<Set<string>>(
+    () => new Set(),
+  )
+  const [isLabelManagerOpen, setIsLabelManagerOpen] = useState(false)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, {
@@ -77,16 +113,66 @@ export function Board({
   )
   const isCloudConnected = connection === 'cloud'
   const isInteractive = Boolean(isCloudConnected && guestId && taskRepository)
+  const isLabelInteractive = Boolean(
+    isCloudConnected && guestId && labelRepository,
+  )
   const board = useTaskBoard(
     tasks,
     guestId ?? 'preview',
     taskRepository ?? disabledTaskRepository,
   )
+  const { removeLabelFromTasks } = board
+  const handleLabelDeleted = useCallback(
+    (labelId: string) => {
+      removeLabelFromTasks(labelId)
+      setSelectedLabelIds((current) => {
+        if (!current.has(labelId)) {
+          return current
+        }
+
+        const next = new Set(current)
+        next.delete(labelId)
+        return next
+      })
+    },
+    [removeLabelFromTasks],
+  )
+  const labelBoard = useLabels(
+    initialLabels,
+    guestId ?? 'preview',
+    labelRepository ?? disabledLabelRepository,
+    handleLabelDeleted,
+  )
   const groupedTasks = groupTasksByStatus(board.tasks)
+  const filteredTasks = filterTasks(
+    board.tasks,
+    searchQuery,
+    priorityFilter,
+    selectedLabelIds,
+  )
+  const visibleTasks = groupTasksByStatus(filteredTasks, ranking)
+  const isManualRanking = ranking === 'manual'
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    priorityFilter !== 'all' ||
+    selectedLabelIds.size > 0
+  const allowsLaneReorder = isManualRanking && !hasActiveFilters
   const activeTask = activeTaskId
     ? board.tasks.find((task) => task.id === activeTaskId)
     : undefined
   const stats = deriveBoardStats(board.tasks, today)
+  const overdueCount = board.tasks.filter(
+    (task) => getDueState(task, today) === 'overdue',
+  ).length
+  const labelUsageCounts = board.tasks.reduce<Record<string, number>>(
+    (counts, task) => {
+      for (const labelId of task.labelIds ?? []) {
+        counts[labelId] = (counts[labelId] ?? 0) + 1
+      }
+      return counts
+    },
+    {},
+  )
   const guestReference = guestId?.slice(0, 8).toUpperCase()
   const taskTitle = (taskId: string) =>
     board.tasks.find((task) => task.id === taskId)?.title ?? 'task'
@@ -122,28 +208,50 @@ export function Board({
       return
     }
 
+    const sourceStatus = board.tasks.find(
+      (task) => task.id === activeId,
+    )?.status
+    if (!allowsLaneReorder && sourceStatus === targetStatus) {
+      return
+    }
+
     const targetLane = groupedTasks[targetStatus]
-    const targetIndex =
-      over.data.current?.type === 'task'
+    const targetIndex = allowsLaneReorder
+      ? over.data.current?.type === 'task'
         ? Math.max(
             0,
             targetLane.findIndex((task) => task.id === String(over.id)),
           )
         : targetLane.length
+      : targetLane.length
 
     void board.moveTask(activeId, targetStatus, targetIndex)
+  }
+
+  function handleLabelFilterToggle(labelId: string) {
+    setSelectedLabelIds((current) => {
+      const next = new Set(current)
+
+      if (next.has(labelId)) {
+        next.delete(labelId)
+      } else {
+        next.add(labelId)
+      }
+
+      return next
+    })
   }
 
   return (
     <div className={`app-shell${activeTaskId ? ' app-shell--dragging' : ''}`}>
       <header className="utility-bar">
-        <a className="brand-lockup" href="#board" aria-label="Stageboard home">
+        <a className="brand-lockup" href="#board" aria-label="Task Board home">
           <span className="brand-mark" aria-hidden="true">
             <GameController size={21} weight="fill" />
           </span>
           <span className="brand-name">NEXT PLAY</span>
           <span className="brand-divider">/</span>
-          <span className="brand-product">STAGEBOARD</span>
+          <span className="brand-product">TASK BOARD</span>
         </a>
 
         <div
@@ -171,6 +279,26 @@ export function Board({
               : undefined
           }
           isBusy={board.isMutating}
+          overdueCount={overdueCount}
+          ranking={ranking}
+          onRankingChange={setRanking}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          priorityFilter={priorityFilter}
+          onPriorityFilterChange={setPriorityFilter}
+          labels={labelBoard.labels}
+          selectedLabelIds={selectedLabelIds}
+          onLabelFilterToggle={handleLabelFilterToggle}
+          visibleCount={filteredTasks.length}
+          totalCount={board.tasks.length}
+          onClearFilters={() => {
+            setSearchQuery('')
+            setPriorityFilter('all')
+            setSelectedLabelIds(new Set())
+          }}
+          onManageLabels={
+            isLabelInteractive ? () => setIsLabelManagerOpen(true) : undefined
+          }
         />
 
         {board.notice && (
@@ -194,13 +322,13 @@ export function Board({
           onDragCancel={() => setActiveTaskId(null)}
           onDragEnd={handleDragEnd}
         >
-          <div className="board-scroll" aria-label="Launch Readiness task board">
+          <div className="board-scroll" aria-label="Production Board">
             <div className="board-grid">
               {BOARD_COLUMNS.map((column, index) => (
                 <BoardColumn
                   key={column.id}
                   column={column}
-                  tasks={groupedTasks[column.id]}
+                  tasks={visibleTasks[column.id]}
                   today={today}
                   sequence={index}
                   onAdd={
@@ -216,6 +344,7 @@ export function Board({
                   isBusy={board.isMutating}
                   canDrop={isInteractive && !board.isMutating}
                   canDrag={isInteractive && !board.isMutating}
+                  labels={labelBoard.labels}
                 />
               ))}
             </div>
@@ -229,7 +358,13 @@ export function Board({
             }}
           >
             {activeTask ? (
-              <TaskCardPreview task={activeTask} today={today} />
+              <TaskCardPreview
+                task={activeTask}
+                today={today}
+                labels={labelBoard.labels.filter((label) =>
+                  (activeTask.labelIds ?? []).includes(label.id),
+                )}
+              />
             ) : null}
           </DragOverlay>
         </DndContext>
@@ -237,12 +372,14 @@ export function Board({
         <footer className="workspace-footer">
           <span>
             {isCloudConnected
-              ? `SECURE GUEST / ${guestReference ?? 'ACTIVE'}`
-              : 'BUILD VIEW / RC-04'}
+              ? 'PERSONAL GUEST WORKSPACE'
+              : 'LOCAL PREVIEW'}
           </span>
           <span>
             {isInteractive
-              ? 'Drag: pointer / touch / keyboard'
+              ? allowsLaneReorder
+                ? 'Drag: reorder / move across stages'
+                : 'Drag: move across stages / view order stays fixed'
               : 'Interactive controls available on live board'}
           </span>
         </footer>
@@ -252,6 +389,7 @@ export function Board({
         <TaskDialog
           mode="create"
           initialStatus={dialog.status}
+          labels={labelBoard.labels}
           onSubmit={board.createTask}
           onClose={() => setDialog(null)}
         />
@@ -261,9 +399,22 @@ export function Board({
         <TaskDialog
           mode="edit"
           task={dialog.task}
+          labels={labelBoard.labels}
           onSubmit={(draft) => board.updateTask(dialog.task.id, draft)}
           onDelete={() => board.deleteTask(dialog.task.id)}
           onClose={() => setDialog(null)}
+        />
+      )}
+
+      {isLabelManagerOpen && (
+        <LabelManagerDialog
+          labels={labelBoard.labels}
+          usageCounts={labelUsageCounts}
+          isBusy={labelBoard.isMutating}
+          onCreate={labelBoard.createLabel}
+          onUpdate={labelBoard.updateLabel}
+          onDelete={labelBoard.deleteLabel}
+          onClose={() => setIsLabelManagerOpen(false)}
         />
       )}
     </div>

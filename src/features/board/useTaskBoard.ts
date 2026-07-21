@@ -64,6 +64,20 @@ export function useTaskBoard(
 
   const dismissNotice = useCallback(() => setNotice(null), [])
 
+  const removeLabelFromTasks = useCallback(
+    (labelId: string) => {
+      commitTasks(
+        tasksRef.current.map((task) => ({
+          ...task,
+          labelIds: (task.labelIds ?? []).filter(
+            (taskLabelId) => taskLabelId !== labelId,
+          ),
+        })),
+      )
+    },
+    [commitTasks],
+  )
+
   const createTask = useCallback(
     async (draft: TaskDraft): Promise<Task> => {
       beginMutation()
@@ -203,5 +217,6 @@ export function useTaskBoard(
     deleteTask,
     moveTask,
     dismissNotice,
+    removeLabelFromTasks,
   }
 }

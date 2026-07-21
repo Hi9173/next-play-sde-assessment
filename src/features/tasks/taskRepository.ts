@@ -1,7 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { getSupabaseClient } from '../../lib/supabase/client'
-import type { Database, TaskRow } from '../../lib/supabase/database.types'
+import type {
+  Database,
+  TaskLabelRow,
+  TaskRow,
+} from '../../lib/supabase/database.types'
 import type {
   Task,
   TaskDraft,
@@ -36,7 +40,11 @@ export class TaskRepositoryError extends Error {
   }
 }
 
-function mapTaskRow(row: TaskRow): Task {
+type TaskRowWithLabels = TaskRow & {
+  task_labels: Array<Pick<TaskLabelRow, 'label_id'>>
+}
+
+function mapTaskRow(row: TaskRow, labelIds: string[] = []): Task {
   return {
     id: row.id,
     title: row.title,
@@ -44,8 +52,8 @@ function mapTaskRow(row: TaskRow): Task {
     status: row.status,
     priority: row.priority,
     dueDate: row.due_date,
-    discipline: row.discipline,
     position: row.position,
+    labelIds,
   }
 }
 
@@ -56,8 +64,53 @@ function mapTaskDraft(draft: TaskDraft) {
     status: draft.status,
     priority: draft.priority,
     due_date: draft.dueDate || null,
-    discipline: draft.discipline,
   }
+}
+
+async function replaceTaskLabels(
+  client: SupabaseClient<Database>,
+  taskId: string,
+  labelIds: string[],
+): Promise<void> {
+  const { error: deleteError } = await client
+    .from('task_labels')
+    .delete()
+    .eq('task_id', taskId)
+
+  if (deleteError) {
+    throw deleteError
+  }
+
+  if (labelIds.length === 0) {
+    return
+  }
+
+  const { error: insertError } = await client.from('task_labels').insert(
+    labelIds.map((labelId) => ({
+      task_id: taskId,
+      label_id: labelId,
+    })),
+  )
+
+  if (insertError) {
+    throw insertError
+  }
+}
+
+async function listTaskLabelIds(
+  client: SupabaseClient<Database>,
+  taskId: string,
+): Promise<string[]> {
+  const { data, error } = await client
+    .from('task_labels')
+    .select('label_id')
+    .eq('task_id', taskId)
+
+  if (error) {
+    throw error
+  }
+
+  return (data ?? []).map(({ label_id }) => label_id)
 }
 
 export function createTaskRepository(
@@ -67,7 +120,7 @@ export function createTaskRepository(
     async list(userId) {
       const { data, error } = await client
         .from('tasks')
-        .select('*')
+        .select('*, task_labels(label_id)')
         .eq('user_id', userId)
         .order('status', { ascending: true })
         .order('position', { ascending: true })
@@ -77,10 +130,16 @@ export function createTaskRepository(
         throw new TaskRepositoryError('load', error)
       }
 
-      return (data ?? []).map(mapTaskRow)
+      return ((data ?? []) as TaskRowWithLabels[]).map((row) =>
+        mapTaskRow(
+          row,
+          row.task_labels.map(({ label_id }) => label_id),
+        ),
+      )
     },
 
     async create(userId, draft, position) {
+      const labelIds = draft.labelIds ?? []
       const { data, error } = await client
         .from('tasks')
         .insert({
@@ -95,10 +154,33 @@ export function createTaskRepository(
         throw new TaskRepositoryError('create', error)
       }
 
-      return mapTaskRow(data)
+      try {
+        await replaceTaskLabels(client, data.id, labelIds)
+      } catch (labelError) {
+        await client.from('tasks').delete().eq('id', data.id)
+        throw new TaskRepositoryError('create', labelError)
+      }
+
+      return mapTaskRow(data, labelIds)
     },
 
     async update(userId, taskId, draft) {
+      let previousLabelIds: string[]
+      try {
+        previousLabelIds = await listTaskLabelIds(client, taskId)
+      } catch (labelError) {
+        throw new TaskRepositoryError('update', labelError)
+      }
+
+      try {
+        await replaceTaskLabels(client, taskId, draft.labelIds ?? [])
+      } catch (labelError) {
+        await replaceTaskLabels(client, taskId, previousLabelIds).catch(
+          () => undefined,
+        )
+        throw new TaskRepositoryError('update', labelError)
+      }
+
       const { data, error } = await client
         .from('tasks')
         .update(mapTaskDraft(draft))
@@ -108,10 +190,13 @@ export function createTaskRepository(
         .single()
 
       if (error || !data) {
+        await replaceTaskLabels(client, taskId, previousLabelIds).catch(
+          () => undefined,
+        )
         throw new TaskRepositoryError('update', error)
       }
 
-      return mapTaskRow(data)
+      return mapTaskRow(data, draft.labelIds ?? [])
     },
 
     async remove(userId, taskId) {

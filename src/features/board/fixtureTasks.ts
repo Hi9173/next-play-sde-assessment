@@ -19,7 +19,7 @@ export const fixtureTasks: Task[] = [
     status: 'todo',
     priority: 'high',
     dueDate: dateFromToday(1),
-    discipline: 'Design',
+    labelIds: [],
     position: 0,
   },
   {
@@ -29,7 +29,7 @@ export const fixtureTasks: Task[] = [
     status: 'todo',
     priority: 'normal',
     dueDate: dateFromToday(5),
-    discipline: 'Engineering',
+    labelIds: [],
     position: 1,
   },
   {
@@ -39,7 +39,7 @@ export const fixtureTasks: Task[] = [
     status: 'in_progress',
     priority: 'normal',
     dueDate: dateFromToday(2),
-    discipline: 'Audio',
+    labelIds: [],
     position: 0,
   },
   {
@@ -49,7 +49,7 @@ export const fixtureTasks: Task[] = [
     status: 'in_progress',
     priority: 'high',
     dueDate: dateFromToday(-1),
-    discipline: 'Design',
+    labelIds: [],
     position: 1,
   },
   {
@@ -59,7 +59,7 @@ export const fixtureTasks: Task[] = [
     status: 'in_progress',
     priority: 'low',
     dueDate: null,
-    discipline: 'Engineering',
+    labelIds: [],
     position: 2,
   },
   {
@@ -69,7 +69,7 @@ export const fixtureTasks: Task[] = [
     status: 'in_review',
     priority: 'normal',
     dueDate: dateFromToday(4),
-    discipline: 'Art',
+    labelIds: [],
     position: 0,
   },
   {
@@ -79,7 +79,7 @@ export const fixtureTasks: Task[] = [
     status: 'done',
     priority: 'high',
     dueDate: dateFromToday(-2),
-    discipline: 'QA',
+    labelIds: [],
     position: 0,
   },
   {
@@ -89,7 +89,7 @@ export const fixtureTasks: Task[] = [
     status: 'done',
     priority: 'normal',
     dueDate: dateFromToday(-3),
-    discipline: 'Engineering',
+    labelIds: [],
     position: 1,
   },
 ]

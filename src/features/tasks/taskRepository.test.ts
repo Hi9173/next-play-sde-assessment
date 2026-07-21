@@ -8,7 +8,6 @@ import { createTaskRepository } from './taskRepository'
 const taskRow: TaskRow = {
   created_at: '2026-07-19T17:00:00.000Z',
   description: null,
-  discipline: 'Engineering',
   due_date: '2026-07-24',
   id: '4c98db31-15af-4b44-a56c-f0cb5fe2fb46',
   position: 2,
@@ -25,7 +24,7 @@ const taskDraft: TaskDraft = {
   status: 'todo',
   priority: 'normal',
   dueDate: '2026-07-28',
-  discipline: 'Design',
+  labelIds: [],
 }
 
 interface MutationQueryResult<T> {
@@ -33,7 +32,13 @@ interface MutationQueryResult<T> {
   error: { message: string } | null
 }
 
-function createMutationClient<T>(result: MutationQueryResult<T>) {
+function createMutationClient<T>(
+  result: MutationQueryResult<T>,
+  options: {
+    previousLabelIds?: string[]
+    taskLabelInsertErrors?: Array<{ message: string } | null>
+  } = {},
+) {
   const single = vi.fn().mockResolvedValue(result)
   const select = vi.fn().mockReturnValue({ single })
   const eq = vi.fn()
@@ -42,7 +47,29 @@ function createMutationClient<T>(result: MutationQueryResult<T>) {
   const insert = vi.fn().mockReturnValue({ select })
   const update = vi.fn().mockReturnValue(filterChain)
   const remove = vi.fn().mockReturnValue(filterChain)
-  const from = vi.fn().mockReturnValue({ insert, update, delete: remove })
+  const taskLabelsEq = vi.fn().mockResolvedValue({
+    data: (options.previousLabelIds ?? []).map((label_id) => ({ label_id })),
+    error: null,
+  })
+  const taskLabelsSelect = vi.fn().mockReturnValue({ eq: taskLabelsEq })
+  const taskLabelsDeleteEq = vi.fn().mockResolvedValue({ error: null })
+  const taskLabelsDelete = vi.fn().mockReturnValue({
+    eq: taskLabelsDeleteEq,
+  })
+  const taskLabelsInsert = vi.fn()
+  for (const error of options.taskLabelInsertErrors ?? []) {
+    taskLabelsInsert.mockResolvedValueOnce({ error })
+  }
+  taskLabelsInsert.mockResolvedValue({ error: null })
+  const from = vi.fn((table: string) =>
+    table === 'task_labels'
+      ? {
+          select: taskLabelsSelect,
+          insert: taskLabelsInsert,
+          delete: taskLabelsDelete,
+        }
+      : { insert, update, delete: remove },
+  )
 
   return {
     client: { from } as unknown as SupabaseClient<Database>,
@@ -53,11 +80,13 @@ function createMutationClient<T>(result: MutationQueryResult<T>) {
     eq,
     select,
     single,
+    taskLabelsDelete,
+    taskLabelsInsert,
   }
 }
 
 function createQueryClient(result: {
-  data: TaskRow[] | null
+  data: Array<TaskRow & { task_labels: Array<{ label_id: string }> }> | null
   error: { message: string } | null
 }) {
   const order = vi.fn()
@@ -83,11 +112,14 @@ function createQueryClient(result: {
 
 describe('createTaskRepository', () => {
   it('loads rows in board order and maps database names', async () => {
-    const query = createQueryClient({ data: [taskRow], error: null })
+    const query = createQueryClient({
+      data: [{ ...taskRow, task_labels: [{ label_id: 'label-a' }] }],
+      error: null,
+    })
 
-    await expect(
-      createTaskRepository(query.client).list('guest-1'),
-    ).resolves.toEqual([
+    const tasks = await createTaskRepository(query.client).list('guest-1')
+
+    expect(tasks).toEqual([
       {
         id: taskRow.id,
         title: taskRow.title,
@@ -95,12 +127,13 @@ describe('createTaskRepository', () => {
         status: taskRow.status,
         priority: taskRow.priority,
         dueDate: taskRow.due_date,
-        discipline: taskRow.discipline,
         position: taskRow.position,
+        labelIds: ['label-a'],
       },
     ])
+    expect(tasks[0]).not.toHaveProperty('discipline')
     expect(query.from).toHaveBeenCalledWith('tasks')
-    expect(query.select).toHaveBeenCalledWith('*')
+    expect(query.select).toHaveBeenCalledWith('*, task_labels(label_id)')
     expect(query.eq).toHaveBeenCalledWith('user_id', 'guest-1')
     expect(query.order).toHaveBeenNthCalledWith(1, 'status', {
       ascending: true,
@@ -128,14 +161,19 @@ describe('createTaskRepository', () => {
 
   it('creates an owner-scoped task and maps the returned row', async () => {
     const query = createMutationClient({ data: taskRow, error: null })
+    const draftWithLabels = {
+      ...taskDraft,
+      labelIds: ['label-a', 'label-b'],
+    }
 
     await expect(
-      createTaskRepository(query.client).create('guest-1', taskDraft, 2),
+      createTaskRepository(query.client).create('guest-1', draftWithLabels, 2),
     ).resolves.toMatchObject({
       id: taskRow.id,
       title: taskRow.title,
       status: taskRow.status,
       position: taskRow.position,
+      labelIds: ['label-a', 'label-b'],
     })
 
     expect(query.from).toHaveBeenCalledWith('tasks')
@@ -145,12 +183,34 @@ describe('createTaskRepository', () => {
       status: 'todo',
       priority: 'normal',
       due_date: '2026-07-28',
-      discipline: 'Design',
       position: 2,
       user_id: 'guest-1',
     })
+    expect(query.insert.mock.calls[0]?.[0]).not.toHaveProperty('discipline')
     expect(query.select).toHaveBeenCalledWith('*')
     expect(query.single).toHaveBeenCalledOnce()
+    expect(query.taskLabelsInsert).toHaveBeenCalledWith([
+      { task_id: taskRow.id, label_id: 'label-a' },
+      { task_id: taskRow.id, label_id: 'label-b' },
+    ])
+  })
+
+  it('removes a newly created task when its labels cannot be assigned', async () => {
+    const query = createMutationClient(
+      { data: taskRow, error: null },
+      { taskLabelInsertErrors: [{ message: 'label insert failed' }] },
+    )
+
+    await expect(
+      createTaskRepository(query.client).create(
+        'guest-1',
+        { ...taskDraft, labelIds: ['label-a'] },
+        0,
+      ),
+    ).rejects.toThrow(/unable to create the task/i)
+
+    expect(query.remove).toHaveBeenCalledOnce()
+    expect(query.eq).toHaveBeenCalledWith('id', taskRow.id)
   })
 
   it('updates task fields without allowing ownership changes', async () => {
@@ -168,11 +228,57 @@ describe('createTaskRepository', () => {
       status: 'todo',
       priority: 'normal',
       due_date: '2026-07-28',
-      discipline: 'Design',
     })
+    expect(query.update.mock.calls[0]?.[0]).not.toHaveProperty('discipline')
     expect(query.eq).toHaveBeenNthCalledWith(1, 'id', taskRow.id)
     expect(query.eq).toHaveBeenNthCalledWith(2, 'user_id', 'guest-1')
     expect(query.select).toHaveBeenCalledWith('*')
+  })
+
+  it('restores previous labels when replacement labels cannot be saved', async () => {
+    const query = createMutationClient(
+      { data: taskRow, error: null },
+      {
+        previousLabelIds: ['old-label'],
+        taskLabelInsertErrors: [{ message: 'label insert failed' }, null],
+      },
+    )
+    const draft = { ...taskDraft, labelIds: ['new-label'] }
+
+    await expect(
+      createTaskRepository(query.client).update('guest-1', taskRow.id, draft),
+    ).rejects.toThrow(/unable to save task changes/i)
+
+    expect(query.update).not.toHaveBeenCalled()
+    expect(query.taskLabelsDelete).toHaveBeenCalledTimes(2)
+    expect(query.taskLabelsInsert).toHaveBeenNthCalledWith(1, [
+      { task_id: taskRow.id, label_id: 'new-label' },
+    ])
+    expect(query.taskLabelsInsert).toHaveBeenNthCalledWith(2, [
+      { task_id: taskRow.id, label_id: 'old-label' },
+    ])
+  })
+
+  it('restores previous labels when the task row update fails', async () => {
+    const query = createMutationClient(
+      { data: null, error: { message: 'task update failed' } },
+      { previousLabelIds: ['old-label'] },
+    )
+
+    await expect(
+      createTaskRepository(query.client).update('guest-1', taskRow.id, {
+        ...taskDraft,
+        labelIds: ['new-label'],
+      }),
+    ).rejects.toThrow(/unable to save task changes/i)
+
+    expect(query.taskLabelsDelete).toHaveBeenCalledTimes(2)
+    expect(query.taskLabelsInsert).toHaveBeenNthCalledWith(1, [
+      { task_id: taskRow.id, label_id: 'new-label' },
+    ])
+    expect(query.taskLabelsInsert).toHaveBeenNthCalledWith(2, [
+      { task_id: taskRow.id, label_id: 'old-label' },
+    ])
   })
 
   it('deletes only the active guest task', async () => {
